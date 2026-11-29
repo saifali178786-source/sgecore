@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -1218,13 +1218,18 @@ header.site-header .header-actions [hidden] {
               <h2>Trading Availability</h2>
 
               <p class="assets-info">
-                The trading execution service has not been confirmed
-                in the available backend functions. This page will not
-                create trades or deduct funds without a verified trading
-                service.
+                Ready to start trading? Visit our Trade page to explore available
+  markets, check live prices, and place your trades directly from
+  your Delivery Wallet
               </p>
 
-              <button class="assets-button secondary" disabled>Trading not connected</button>
+              <button
+  class="assets-button primary"
+  type="button"
+  onclick="window.location.href='/pages/trading.html'"
+>
+  Open Trade Page
+</button>
             </div>
 
           </div>
@@ -1726,7 +1731,22 @@ header.site-header .header-actions [hidden] {
             </tr>
           `).join("");
       }
+function getMiningCompanyName(planId) {
+  const id = String(planId || "").toLowerCase();
 
+  const companies = [
+    ["muruntau", "Muruntau Gold Mine"],
+    ["nevada", "Nevada Gold Mines"],
+    ["grasberg", "Grasberg Mine"],
+    ["olimpiada", "Olimpiada Gold Mine"],
+    ["pueblo-viejo", "Pueblo Viejo Mine"],
+    ["climax", "Climax Mine"]
+  ];
+
+  const match = companies.find(([key]) => id.includes(key));
+
+  return match ? match[1] : "Mining Plan";
+}
       function renderMining() {
         if (!state.subscriptions.length) {
           $("miningBody").innerHTML = `
@@ -1753,11 +1773,8 @@ header.site-header .header-actions [hidden] {
           return `
             <tr>
               <td>
-                ${escapeHTML(String(item.id).slice(0, 8))}...
-                <span class="assets-small">
-                  ${escapeHTML(item.plan_id)}
-                </span>
-              </td>
+  <strong>${escapeHTML(getMiningCompanyName(item.plan_id))}</strong>
+</td>
               <td>${money(item.principal)} ${escapeHTML(item.currency)}</td>
               <td>${money(item.expected_profit)} ${escapeHTML(item.currency)}</td>
               <td>${escapeHTML(
