@@ -663,6 +663,9 @@ header.site-header .header-actions [hidden] {
   display: none !important;
 }
 </style>
+<link rel="icon" type="image/png" href="/assets/images/sde-mining-logo.png">
+<link rel="shortcut icon" type="image/png" href="/assets/images/sde-mining-logo.png">
+<link rel="apple-touch-icon" href="/assets/images/sde-mining-logo.png">
 </head>
 
 <body>
@@ -671,15 +674,15 @@ header.site-header .header-actions [hidden] {
   <div class="market-ticker" aria-label="Market prices ticker">
     <div class="ticker-track">
       <span class="ticker-label">MARKET WATCH</span>
-      <span>GOLD <strong id="ticker-XAU">Loading…</strong> <small>USD/g</small></span>
-      <span>SILVER <strong id="ticker-XAG">Loading…</strong> <small>USD/oz</small></span>
-      <span>BTC <strong id="ticker-BTCUSDT">Loading…</strong> <em id="ticker-change-BTCUSDT">—</em></span>
-      <span>ETH <strong id="ticker-ETHUSDT">Loading…</strong> <em id="ticker-change-ETHUSDT">—</em></span>
-      <span>BNB <strong id="ticker-BNBUSDT">Loading…</strong> <em id="ticker-change-BNBUSDT">—</em></span>
-      <span>SOL <strong id="ticker-SOLUSDT">Loading…</strong> <em id="ticker-change-SOLUSDT">—</em></span>
-      <span>XRP <strong id="ticker-XRPUSDT">Loading…</strong> <em id="ticker-change-XRPUSDT">—</em></span>
-      <span>DOGE <strong id="ticker-DOGEUSDT">Loading…</strong> <em id="ticker-change-DOGEUSDT">—</em></span>
-      <span class="ticker-refresh">Auto refresh · 30 sec</span>
+      <span>GOLD <strong id="ticker-XAU">Loadingâ€¦</strong> <small>USD/g</small></span>
+      <span>SILVER <strong id="ticker-XAG">Loadingâ€¦</strong> <small>USD/oz</small></span>
+      <span>BTC <strong id="ticker-BTCUSDT">Loadingâ€¦</strong> <em id="ticker-change-BTCUSDT">â€”</em></span>
+      <span>ETH <strong id="ticker-ETHUSDT">Loadingâ€¦</strong> <em id="ticker-change-ETHUSDT">â€”</em></span>
+      <span>BNB <strong id="ticker-BNBUSDT">Loadingâ€¦</strong> <em id="ticker-change-BNBUSDT">â€”</em></span>
+      <span>SOL <strong id="ticker-SOLUSDT">Loadingâ€¦</strong> <em id="ticker-change-SOLUSDT">â€”</em></span>
+      <span>XRP <strong id="ticker-XRPUSDT">Loadingâ€¦</strong> <em id="ticker-change-XRPUSDT">â€”</em></span>
+      <span>DOGE <strong id="ticker-DOGEUSDT">Loadingâ€¦</strong> <em id="ticker-change-DOGEUSDT">â€”</em></span>
+      <span class="ticker-refresh">Auto refresh Â· 30 sec</span>
     </div>
   </div>
 
@@ -702,7 +705,7 @@ header.site-header .header-actions [hidden] {
     <a href="pages/contact.html">Contact</a>
     <div class="header-actions">
       <a class="login-btn nav-login" href="pages/login.html">Login</a>
-      <a class="register-btn nav-register" href="pages/register.html">Register <span>↗</span></a>
+      <a class="register-btn nav-register" href="pages/register.html">Register <span>â†—</span></a>
     </div>
   </nav>
 </header>
@@ -734,19 +737,19 @@ header.site-header .header-actions [hidden] {
         <aside class="hero-gold-card" aria-label="Live gold price">
           <span class="gold-card-eyebrow">GOLD SPOT PRICE</span>
           <span class="gold-card-symbol">XAU / USD</span>
-          <strong id="heroGoldPrice">—</strong>
+          <strong id="heroGoldPrice">â€”</strong>
           <span class="gold-card-unit">USD per troy ounce</span>
           <div class="gold-card-divider"></div>
           <span class="gold-card-eyebrow">PRICE PER GRAM</span>
-          <strong class="gold-gram-price" id="heroGoldGram">—</strong>
-          <span class="gold-card-unit">USD / gram · based on 31.1034768 g per troy oz</span>
-          <span class="gold-card-updated" id="heroGoldUpdated">Waiting for market data…</span>
+          <strong class="gold-gram-price" id="heroGoldGram">â€”</strong>
+          <span class="gold-card-unit">USD / gram Â· based on 31.1034768 g per troy oz</span>
+          <span class="gold-card-updated" id="heroGoldUpdated">Waiting for market dataâ€¦</span>
         </aside>
       </div>
 
       <div class="hero-bottom">
         <span>SDE CORE <span class="hero-bottom-dot">/</span> MARKET INFORMATION</span>
-        <a href="#markets">SCROLL TO EXPLORE <span>â†“</span></a>
+        <a href="#markets">SCROLL TO EXPLORE <span>Ã¢â€ â€œ</span></a>
       </div>
     </section>
 
@@ -762,7 +765,7 @@ header.site-header .header-actions [hidden] {
           </p>
         </div>
         <div class="market-status" id="liveMarketStatus" aria-live="polite">
-          <span class="status-dot status-dot-muted"></span> Connecting to market feeds…
+          <span class="status-dot status-dot-muted"></span> Connecting to market feedsâ€¦
         </div>
       </div>
 
@@ -770,9 +773,9 @@ header.site-header .header-actions [hidden] {
         <div class="snapshot-toolbar">
           <div>
             <strong>Selected markets</strong>
-            <span>Crypto quotes in USD · Gold spot in USD</span>
+            <span>Crypto quotes in USD Â· Gold spot in USD</span>
           </div>
-          <span id="snapshotUpdated">Updating market data…</span>
+          <span id="snapshotUpdated">Updating market dataâ€¦</span>
         </div>
 
         <div class="snapshot-scroll">
@@ -788,7 +791,7 @@ header.site-header .header-actions [hidden] {
     <path d="M22.8 16.1c1.2-.8 1.7-2.1 1.3-3.5-.5-1.9-2.1-2.7-4.5-2.9V6.8h-2.2v2.8h-1.8V6.8h-2.2v2.9H10v2.4h1.8v11.7H10v2.4h3.4v2.9h2.2v-2.9h1.8v2.9h2.2v-3c3.4-.2 5.3-1.7 5.3-4.5 0-2-1-3.3-2.9-4zm-6.9-4.2h2.5c1.7 0 2.6.6 2.6 1.8 0 1.3-.9 1.9-2.6 1.9h-2.5zm3.1 11h-3.1v-4.9H19c2 0 3 .8 3 2.4 0 1.7-1 2.5-3 2.5z" fill="#fff"/>
   </svg>
 </b><span><strong>Bitcoin</strong><small>BTC</small></span></span></td>
-                <td id="table-price-BTCUSDT">—</td><td id="table-change-BTCUSDT">—</td><td id="cap-BTC">—</td>
+                <td id="table-price-BTCUSDT">â€”</td><td id="table-change-BTCUSDT">â€”</td><td id="cap-BTC">â€”</td>
                 <td><svg class="sparkline" id="spark-BTC" viewBox="0 0 120 34" role="img" aria-label="Bitcoin seven day trend"><path d="M2 26 L18 19 L34 23 L50 12 L66 17 L82 8 L98 13 L118 5"/></svg></td>
               </tr>
               <tr data-market-row="ETH">
@@ -798,7 +801,7 @@ header.site-header .header-actions [hidden] {
     <path d="m18 27-9.5-5.6L18 32l9.5-10.6z" fill="#c7d2fe"/>
   </svg>
 </b><span><strong>Ethereum</strong><small>ETH</small></span></span></td>
-                <td id="table-price-ETHUSDT">—</td><td id="table-change-ETHUSDT">—</td><td id="cap-ETH">—</td>
+                <td id="table-price-ETHUSDT">â€”</td><td id="table-change-ETHUSDT">â€”</td><td id="cap-ETH">â€”</td>
                 <td><svg class="sparkline" id="spark-ETH" viewBox="0 0 120 34" role="img" aria-label="Ethereum seven day trend"><path d="M2 26 L18 19 L34 23 L50 12 L66 17 L82 8 L98 13 L118 5"/></svg></td>
               </tr>
               <tr data-market-row="BNB">
@@ -813,7 +816,7 @@ header.site-header .header-actions [hidden] {
     </g>
   </svg>
 </b><span><strong>BNB</strong><small>BNB</small></span></span></td>
-                <td id="table-price-BNBUSDT">—</td><td id="table-change-BNBUSDT">—</td><td id="cap-BNB">—</td>
+                <td id="table-price-BNBUSDT">â€”</td><td id="table-change-BNBUSDT">â€”</td><td id="cap-BNB">â€”</td>
                 <td><svg class="sparkline" id="spark-BNB" viewBox="0 0 120 34" role="img" aria-label="BNB seven day trend"><path d="M2 26 L18 19 L34 23 L50 12 L66 17 L82 8 L98 13 L118 5"/></svg></td>
               </tr>
               <tr data-market-row="SOL">
@@ -832,7 +835,7 @@ header.site-header .header-actions [hidden] {
     </g>
   </svg>
 </b><span><strong>Solana</strong><small>SOL</small></span></span></td>
-                <td id="table-price-SOLUSDT">—</td><td id="table-change-SOLUSDT">—</td><td id="cap-SOL">—</td>
+                <td id="table-price-SOLUSDT">â€”</td><td id="table-change-SOLUSDT">â€”</td><td id="cap-SOL">â€”</td>
                 <td><svg class="sparkline" id="spark-SOL" viewBox="0 0 120 34" role="img" aria-label="Solana seven day trend"><path d="M2 26 L18 19 L34 23 L50 12 L66 17 L82 8 L98 13 L118 5"/></svg></td>
               </tr>
               <tr data-market-row="XRP">
@@ -841,7 +844,7 @@ header.site-header .header-actions [hidden] {
     <path d="M8 9h5l5 5 5-5h5l-7.5 7.5a3.5 3.5 0 0 1-5 0zM8 27h5l5-5 5 5h5l-7.5-7.5a3.5 3.5 0 0 0-5 0z" fill="#161b22"/>
   </svg>
 </b><span><strong>XRP</strong><small>XRP</small></span></span></td>
-                <td id="table-price-XRPUSDT">—</td><td id="table-change-XRPUSDT">—</td><td id="cap-XRP">—</td>
+                <td id="table-price-XRPUSDT">â€”</td><td id="table-change-XRPUSDT">â€”</td><td id="cap-XRP">â€”</td>
                 <td><svg class="sparkline" id="spark-XRP" viewBox="0 0 120 34" role="img" aria-label="XRP seven day trend"><path d="M2 26 L18 19 L34 23 L50 12 L66 17 L82 8 L98 13 L118 5"/></svg></td>
               </tr>
               <tr data-market-row="DOGE">
@@ -852,7 +855,7 @@ header.site-header .header-actions [hidden] {
     <path d="M8 17h12v2H8z" fill="#fff"/>
   </svg>
 </b><span><strong>Dogecoin</strong><small>DOGE</small></span></span></td>
-                <td id="table-price-DOGEUSDT">—</td><td id="table-change-DOGEUSDT">—</td><td id="cap-DOGE">—</td>
+                <td id="table-price-DOGEUSDT">â€”</td><td id="table-change-DOGEUSDT">â€”</td><td id="cap-DOGE">â€”</td>
                 <td><svg class="sparkline" id="spark-DOGE" viewBox="0 0 120 34" role="img" aria-label="Dogecoin seven day trend"><path d="M2 26 L18 19 L34 23 L50 12 L66 17 L82 8 L98 13 L118 5"/></svg></td>
               </tr>
               <tr data-market-row="ADA">
@@ -875,7 +878,7 @@ header.site-header .header-actions [hidden] {
     </g>
   </svg>
 </b><span><strong>Cardano</strong><small>ADA</small></span></span></td>
-                <td id="table-price-ADAUSDT">—</td><td id="table-change-ADAUSDT">—</td><td id="cap-ADA">—</td>
+                <td id="table-price-ADAUSDT">â€”</td><td id="table-change-ADAUSDT">â€”</td><td id="cap-ADA">â€”</td>
                 <td><svg class="sparkline" id="spark-ADA" viewBox="0 0 120 34" role="img" aria-label="Cardano seven day trend"><path d="M2 26 L18 19 L34 23 L50 12 L66 17 L82 8 L98 13 L118 5"/></svg></td>
               </tr>
               <tr>
@@ -886,7 +889,7 @@ header.site-header .header-actions [hidden] {
           font-size="13" font-weight="800" fill="#07111f">Au</text>
   </svg>
 </b><span><strong>Gold</strong><small>XAU</small></span></span></td>
-                <td id="table-price-XAU">—</td><td id="table-change-XAU">—</td><td class="muted-cell">Not supplied</td><td class="muted-cell">History unavailable</td>
+                <td id="table-price-XAU">â€”</td><td id="table-change-XAU">â€”</td><td class="muted-cell">Not supplied</td><td class="muted-cell">History unavailable</td>
               </tr>
             </tbody>
           </table>
@@ -1245,7 +1248,7 @@ header.site-header .header-actions [hidden] {
         id:"pueblo-1", number:"09", name:"Pueblo Viejo Gold Mines",
         location:"Dominican Republic", rate:"1.6%", period:"90 days",
         minimum:200000, maximum:999999,
-        description:"A gold mine in the Dominican Republic operated through a Barrick–Newmont joint venture.",
+        description:"A gold mine in the Dominican Republic operated through a Barrickâ€“Newmont joint venture.",
         image:"https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?auto=format&fit=crop&w=900&q=85",
         alt:"Illustrative mining landscape for Pueblo Viejo Gold Mines",
         page:"pueblo-viejo-mine.html"
@@ -1254,7 +1257,7 @@ header.site-header .header-actions [hidden] {
         id:"pueblo-2", number:"10", name:"Pueblo Viejo Gold Mines",
         location:"Dominican Republic", rate:"1.8%", period:"90 days",
         minimum:500000, maximum:999999,
-        description:"A gold mine in the Dominican Republic operated through a Barrick–Newmont joint venture.",
+        description:"A gold mine in the Dominican Republic operated through a Barrickâ€“Newmont joint venture.",
         image:"https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?auto=format&fit=crop&w=900&q=85",
         alt:"Illustrative mining landscape for Pueblo Viejo Gold Mines",
         page:"pueblo-viejo-mine.html"
@@ -1263,7 +1266,7 @@ header.site-header .header-actions [hidden] {
         id:"climax-1", number:"11", name:"Climax Molybdenum Mine",
         location:"Colorado, USA", rate:"2%", period:"90 days",
         minimum:1000000, maximum:10000000,
-        description:"A Colorado open-pit molybdenum operation—not a gold mine—operated by Freeport-McMoRan.",
+        description:"A Colorado open-pit molybdenum operationâ€”not a gold mineâ€”operated by Freeport-McMoRan.",
         image:"https://images.unsplash.com/photo-1516937941344-00b4e0337589?auto=format&fit=crop&w=900&q=85",
         alt:"Illustrative mining landscape for Climax Molybdenum Mine",
         page:"climax-mine.html"
@@ -1272,7 +1275,7 @@ header.site-header .header-actions [hidden] {
         id:"climax-2", number:"12", name:"Climax Molybdenum Mine",
         location:"Colorado, USA", rate:"2.2%", period:"90 days",
         minimum:3000000, maximum:30000000,
-        description:"A Colorado open-pit molybdenum operation—not a gold mine—operated by Freeport-McMoRan.",
+        description:"A Colorado open-pit molybdenum operationâ€”not a gold mineâ€”operated by Freeport-McMoRan.",
         image:"https://images.unsplash.com/photo-1516937941344-00b4e0337589?auto=format&fit=crop&w=900&q=85",
         alt:"Illustrative mining landscape for Climax Molybdenum Mine",
         page:"climax-mine.html"
@@ -1438,7 +1441,7 @@ const yahooMarkets = {
     function formatPrice(value, maxDigits) {
       const n = Number(value);
 
-      if (!Number.isFinite(n)) return "—";
+      if (!Number.isFinite(n)) return "â€”";
 
       const digits = n >= 1000 ? 2 : (n >= 1 ? 4 : 6);
 
@@ -1523,10 +1526,10 @@ const yahooMarkets = {
           const perGram = gold / 31.1034768;
 
           setText("xauPrice", formatPrice(gold, 2) + " USD / oz");
-          setText("xauUpdated", "Spot price · " + stamp);
+          setText("xauUpdated", "Spot price Â· " + stamp);
           setText("heroGoldPrice", "$" + formatPrice(gold, 2));
           setText("heroGoldGram", "$" + formatPrice(perGram, 2));
-          setText("heroGoldUpdated", "Feed timestamp · " + stamp);
+          setText("heroGoldUpdated", "Feed timestamp Â· " + stamp);
           setText("ticker-XAU", "$" + formatPrice(perGram, 2));
           setText("table-price-XAU", "$" + formatPrice(gold, 2));
         } else {
@@ -1541,7 +1544,7 @@ const yahooMarkets = {
 
           setText(
             "xagUpdated",
-            "Spot price · " +
+            "Spot price Â· " +
             new Date(data.updated_at || data.price_as_of || Date.now())
               .toLocaleTimeString([], {
                 hour:"2-digit",
@@ -1665,7 +1668,7 @@ const yahooMarkets = {
         if (changeNode && Number.isFinite(change)) {
           changeNode.textContent =
             (change > 0 ? "+" : "") +
-            change.toFixed(2) + "% · 24h";
+            change.toFixed(2) + "% Â· 24h";
 
           changeNode.className =
             "crypto-change " +
@@ -1682,7 +1685,7 @@ const yahooMarkets = {
           minute:"2-digit",
           second:"2-digit"
         }) +
-        " · refreshes every 30s"
+        " Â· refreshes every 30s"
       );
     }
 
@@ -1714,7 +1717,7 @@ const yahooMarkets = {
                   notation:"compact",
                   maximumFractionDigits:2
                 }).format(cap)
-              : "—"
+              : "â€”"
           );
 
           const spark = document.getElementById("spark-" + ticker);
@@ -1751,7 +1754,7 @@ const yahooMarkets = {
 
         setText(
           "snapshotUpdated",
-          "Market details updated · " +
+          "Market details updated Â· " +
           new Date().toLocaleTimeString([], {
             hour:"2-digit",
             minute:"2-digit"
@@ -1853,14 +1856,14 @@ const yahooMarkets = {
           if (document.getElementById("price-" + symbol)) {
             setText(
               "change-" + symbol,
-              "Live quote unavailable · retrying"
+              "Live quote unavailable Â· retrying"
             );
           }
         });
 
         setText(
           "cryptoUpdated",
-          "Exchange feed unavailable · retrying automatically"
+          "Exchange feed unavailable Â· retrying automatically"
         );
       }
 
@@ -1869,7 +1872,7 @@ const yahooMarkets = {
           ? "Live prices connected"
           : (metalsOk || cryptoOk
               ? "Some live feeds unavailable"
-              : "Live feeds unavailable · retrying"),
+              : "Live feeds unavailable Â· retrying"),
         metalsOk && cryptoOk
           ? "live"
           : (metalsOk || cryptoOk ? "" : "error")
@@ -1901,7 +1904,7 @@ const yahooMarkets = {
           <div class="sge-chat-subheading">SDE Core support team</div>
         </div>
       </div>
-      <button id="sge-chat-close" type="button" aria-label="Close chat">×</button>
+      <button id="sge-chat-close" type="button" aria-label="Close chat">Ã—</button>
     </div>
 
     <div id="sge-chat-messages" aria-live="polite"></div>

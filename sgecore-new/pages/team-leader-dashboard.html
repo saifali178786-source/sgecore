@@ -361,6 +361,9 @@
       .search { width: 100%; }
     }
   </style>
+<link rel="icon" type="image/png" href="/assets/images/sde-mining-logo.png">
+<link rel="shortcut icon" type="image/png" href="/assets/images/sde-mining-logo.png">
+<link rel="apple-touch-icon" href="/assets/images/sde-mining-logo.png">
 </head>
 
 <body>
@@ -399,17 +402,17 @@
   <section class="stats">
     <div class="stat-card">
       <div class="stat-label">Assigned Customers</div>
-      <div class="stat-value" id="customerCount">—</div>
+      <div class="stat-value" id="customerCount">â€”</div>
     </div>
 
     <div class="stat-card">
       <div class="stat-label">Configured Trade Controls</div>
-      <div class="stat-value" id="configuredCount">—</div>
+      <div class="stat-value" id="configuredCount">â€”</div>
     </div>
 
     <div class="stat-card">
       <div class="stat-label">Team Trading Status</div>
-      <div class="stat-value" id="teamTradingStatus">—</div>
+      <div class="stat-value" id="teamTradingStatus">â€”</div>
     </div>
   </section>
 
@@ -439,7 +442,7 @@
 </main>
 
 <footer>
-  © 2026 SDE Core. All rights reserved.
+  Â© 2026 SDE Core. All rights reserved.
 </footer>
 
 <div class="modal-backdrop" id="editModal">
@@ -448,7 +451,7 @@
     <div class="muted small" id="modalCustomer"></div>
 
     <div class="field">
-      <label for="winPercentage">Win Percentage (0–100)</label>
+      <label for="winPercentage">Win Percentage (0â€“100)</label>
       <input
         id="winPercentage"
         type="number"
@@ -517,11 +520,11 @@
   }
 
   function formatDate(value) {
-    if (!value) return "—";
+    if (!value) return "â€”";
 
     const date = new Date(value);
 
-    if (Number.isNaN(date.getTime())) return "—";
+    if (Number.isNaN(date.getTime())) return "â€”";
 
     return date.toLocaleString();
   }
@@ -716,10 +719,10 @@
     const rows = filtered.map((customer) => {
       const control = controlFor(customer.id);
 
-      let percentage = "—";
+      let percentage = "â€”";
       let statusText = "Not configured";
       let statusClass = "unconfigured";
-      let updated = "—";
+      let updated = "â€”";
 
       if (control) {
         percentage =
@@ -734,7 +737,7 @@
         <tr>
           <td>
             <div class="member-id">
-              ${escapeHTML(customer.member_id ?? "—")}
+              ${escapeHTML(customer.member_id ?? "â€”")}
             </div>
           </td>
           <td>
@@ -800,8 +803,8 @@
 
     $("modalCustomer").textContent =
       (customer.full_name || "Customer") +
-      " · Member ID: " +
-      (customer.member_id ?? "—");
+      " Â· Member ID: " +
+      (customer.member_id ?? "â€”");
 
     $("winPercentage").value =
       control ? control.win_percentage : "50";
