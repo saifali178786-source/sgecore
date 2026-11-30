@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -472,6 +472,30 @@
     .buy:hover { background: var(--green); }
     .sell { background: #bd414d; }
     .sell:hover { background: var(--red); }
+    .market-closed-banner {
+  min-height: 55px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: #2a1b1b;
+  border: 1px solid #8b4141;
+  border-radius: 5px;
+  text-align: center;
+}
+
+.market-closed-banner strong {
+  color: #ff8585;
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+
+.market-closed-banner span {
+  color: #d6a5a5;
+  font-size: 10px;
+}
 
     .status {
       display: none;
@@ -581,8 +605,61 @@
       gap: 8px;
     }
 
-    .history-symbol { font-weight: 700; }
-    .history-meta { color: var(--muted); }
+    .history-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr 1fr .8fr;
+  gap: 10px;
+  align-items: center;
+}
+
+.history-cell {
+  min-width: 0;
+}
+
+.history-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+}
+
+.history-value {
+  display: block;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.history-value.status-open {
+  color: #e8b84d;
+}
+
+.history-value.status-closed {
+  color: #8be0b5;
+}
+
+.history-value.profit-positive {
+  color: #8be0b5;
+}
+
+.history-value.profit-negative {
+  color: #ff9eaa;
+}
+
+@media (max-width: 650px) {
+  .history-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+  }
+
+  .history-cell:first-child {
+    grid-column: 1 / -1;
+  }
+}
 
     .empty-state {
       color: var(--muted);
@@ -987,10 +1064,9 @@ header.site-header .header-actions [hidden] {
   <nav class="main-nav" aria-label="Main navigation">
     <a href="../index.html">Home</a>
     <a href="../pages/markets.html">Markets</a>
-
+<a href="trading.html">Trade</a>
     <a href="../pages/mining-plans.html">Mining Plans</a>
     <a href="../pages/my-assets.html">Assets</a>
-<a href="trading.html">Trade</a>
 <a href="../pages/about.html">About Us</a>
     <a href="../pages/contact.html">Contact</a>
     <div class="header-actions">
@@ -1087,10 +1163,15 @@ header.site-header .header-actions [hidden] {
             <strong id="potential-profit">0.00 USDT</strong>
           </div>
 
-          <div class="directions">
-            <button class="direction buy" id="buy-button" type="button">BUY / UP</button>
-            <button class="direction sell" id="sell-button" type="button">SELL / DOWN</button>
-          </div>
+          <div class="directions" id="directions">
+  <button class="direction buy" id="buy-button" type="button">BUY / UP</button>
+  <button class="direction sell" id="sell-button" type="button">SELL / DOWN</button>
+</div>
+
+<div id="market-closed-banner" class="market-closed-banner" hidden>
+  <strong>MARKET CLOSED</strong>
+  <span>Gold trading is unavailable on Saturday and Sunday.</span>
+</div>
 
           <div class="status" id="trade-status" role="status" aria-live="polite"></div>
 
@@ -1373,6 +1454,25 @@ header.site-header .header-actions [hidden] {
           maximumFractionDigits: decimals
         });
       }
+      function isGoldMarketClosed() {
+  const weekday = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Karachi",
+    weekday: "short"
+  }).format(new Date());
+
+  return weekday === "Sat" || weekday === "Sun";
+}
+
+function updateMarketTradingAvailability() {
+  const isGold = $("asset").value === "XAU/USD";
+  const closed = isGold && isGoldMarketClosed();
+
+  $("directions").hidden = closed;
+  $("market-closed-banner").hidden = !closed;
+
+  $("buy-button").disabled = closed || isSubmitting;
+  $("sell-button").disabled = closed || isSubmitting;
+}
 
       function requireClient() {
         if (typeof sgecoreSupabase === "undefined") {
@@ -1485,6 +1585,7 @@ header.site-header .header-actions [hidden] {
         });
 
         filterMarketWatch();
+        updateMarketTradingAvailability();
       }
 
       function filterMarketWatch() {
@@ -1714,50 +1815,70 @@ header.site-header .header-actions [hidden] {
       }
 
       function buildOrderElement(order) {
-        const row = document.createElement("div");
-        row.className = "history-item";
+  const row = document.createElement("div");
+  row.className = "history-item history-grid";
 
-        const top = document.createElement("div");
-        top.className = "history-top";
+  const status = String(order.status || "").toLowerCase() === "open"
+    ? "Open"
+    : "Closed";
 
-        const heading = document.createElement("span");
-        heading.className = "history-symbol";
-        heading.textContent =
-          order.asset_symbol + " \u00B7 " + String(order.side).toUpperCase();
+  const profitLoss = order.profit_loss === null ||
+                     order.profit_loss === undefined
+    ? "—"
+    : money(order.profit_loss) + " USDT";
 
-        const state = document.createElement("span");
-        state.textContent = String(order.status).toUpperCase();
+  const profitClass =
+    order.profit_loss === null || order.profit_loss === undefined
+      ? ""
+      : Number(order.profit_loss) >= 0
+        ? "profit-positive"
+        : "profit-negative";
 
-        top.append(heading, state);
+  const fields = [
+    {
+      label: "Market",
+      value: order.asset_symbol + " · " +
+        String(order.side || "").toUpperCase()
+    },
+    {
+      label: "Stake",
+      value: money(order.stake_amount) + " USDT"
+    },
+    {
+      label: "Entry Price",
+      value: formatPrice(order.entry_price)
+    },
+    {
+      label: "Profit/Loss",
+      value: profitLoss,
+      className: profitClass
+    },
+    {
+      label: "Status",
+      value: status,
+      className: status === "Open" ? "status-open" : "status-closed"
+    }
+  ];
 
-        const details = document.createElement("div");
-        details.className = "history-meta";
-        details.textContent =
-          "Stake: " + money(order.stake_amount) +
-          " USDT \u00B7 Entry: " + formatPrice(order.entry_price);
+  fields.forEach((field) => {
+    const cell = document.createElement("div");
+    cell.className = "history-cell";
 
-        row.append(top, details);
+    const label = document.createElement("span");
+    label.className = "history-label";
+    label.textContent = field.label;
 
-        if (order.expires_at) {
-          const expiry = document.createElement("div");
-          expiry.className = "history-meta";
-          expiry.textContent =
-            "Expiry: " + new Date(order.expires_at).toLocaleString();
-          row.append(expiry);
-        }
+    const value = document.createElement("span");
+    value.className = "history-value" +
+      (field.className ? " " + field.className : "");
+    value.textContent = field.value;
 
-        if (order.profit_loss !== null &&
-            order.profit_loss !== undefined) {
-          const outcome = document.createElement("div");
-          outcome.textContent =
-            "Profit/Loss: " + money(order.profit_loss) + " USDT";
-          outcome.style.color =
-            Number(order.profit_loss) >= 0 ? "#8be0b5" : "#ff9eaa";
-          row.append(outcome);
-        }
+    cell.append(label, value);
+    row.append(cell);
+  });
 
-        return row;
-      }
+  return row;
+}
 
       async function loadOrders() {
         const { data, error } = await sgecoreSupabase
@@ -1797,6 +1918,7 @@ header.site-header .header-actions [hidden] {
   if (refreshInProgress) return;
 
   refreshInProgress = true;
+  updateMarketTradingAvailability();
 
   try {
     const tasks = [loadPrices()];
@@ -1872,6 +1994,18 @@ header.site-header .header-actions [hidden] {
 
       async function openTrade(side) {
         if (isSubmitting) return;
+
+if ($("asset").value === "XAU/USD" && isGoldMarketClosed()) {
+  updateMarketTradingAvailability();
+
+  setMessage(
+    "trade-status",
+    "Gold market is closed on Saturday and Sunday (Pakistan time).",
+    "error"
+  );
+
+  return;
+}
 
         isSubmitting = true;
         $("buy-button").disabled = true;
@@ -1976,8 +2110,7 @@ await loadWallet();
           );
         } finally {
           isSubmitting = false;
-          $("buy-button").disabled = false;
-          $("sell-button").disabled = false;
+updateMarketTradingAvailability();
         }
       }
 
