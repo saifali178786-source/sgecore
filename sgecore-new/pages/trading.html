@@ -1031,6 +1031,212 @@ header.site-header [hidden],
 header.site-header .header-actions [hidden] {
   display: none !important;
 }
+
+/* Compact chart and one-time trade history headings */
+.chart-frame {
+  height: min(48vh, 500px);
+  min-height: 340px;
+}
+
+.history-column-head {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr 1fr .8fr;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0 9px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+}
+
+.history-column-head span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 1500px) {
+  .chart-frame {
+    height: min(50vh, 560px);
+    min-height: 360px;
+  }
+}
+
+@media (max-width: 950px) {
+  .chart-frame {
+    height: 46vh;
+    min-height: 300px;
+  }
+}
+
+@media (max-width: 720px) {
+  .chart-frame {
+    height: 42vh;
+    min-height: 260px;
+  }
+}
+
+@media (max-width: 650px) {
+  .history-column-head {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+  }
+
+  .history-column-head span:first-child {
+    grid-column: 1 / -1;
+  }
+}
+/* Remove only the gap between the chart and trade history */
+.main-column > .panel:has(.chart-footer) {
+  margin-bottom: -12px !important;
+}
+/* Chart fills the space previously occupied by the footer */
+.chart-frame {
+  height: calc(min(48vh, 500px) + 45px) !important;
+}
+
+@media (min-width: 1500px) {
+  .chart-frame {
+    height: calc(min(50vh, 560px) + 45px) !important;
+  }
+}
+
+@media (max-width: 950px) {
+  .chart-frame {
+    height: calc(46vh + 45px) !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .chart-frame {
+    height: calc(42vh + 45px) !important;
+  }
+}
+/* SDE SIX COLUMN TRADE HISTORY FIX */
+.history-grid,
+.history-column-head {
+  grid-template-columns: 1.25fr 1.35fr .9fr 1fr 1fr .8fr !important;
+}
+
+@media (max-width: 650px) {
+  .history-grid,
+  .history-column-head {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .history-cell:first-child,
+  .history-column-head span:first-child {
+    grid-column: 1 / -1;
+  }
+}
+/* SDE TRADING PERFORMANCE PANEL */
+.performance-panel {
+  padding: 15px;
+}
+
+.performance-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.performance-stat {
+  min-width: 0;
+  padding: 14px;
+  background: rgba(255,255,255,.025);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+
+.performance-label {
+  display: block;
+  margin-bottom: 9px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+
+.performance-stat strong {
+  display: block;
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.performance-stat strong.profit-positive {
+  color: #22c58b;
+}
+
+.performance-stat strong.profit-negative {
+  color: #f06b75;
+}
+
+.performance-net {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.performance-net .performance-label {
+  margin: 0;
+}
+
+.performance-net strong {
+  font-size: 18px;
+}
+
+@media (max-width: 650px) {
+  .performance-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .performance-net {
+    grid-column: 1 / -1;
+  }
+}
+/* SDE PROFIT / LOSS TREND CHART */
+.trend-chart-wrap {
+  position: relative;
+  width: 100%;
+  height: 245px;
+  min-height: 200px;
+  margin-top: 8px;
+}
+
+#profit-loss-trend {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.trend-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.trend-empty[hidden] {
+  display: none !important;
+}
+
+@media(max-width:650px) {
+  .trend-chart-wrap {
+    height: 210px;
+  }
+}
 </style>
 <link rel="icon" type="image/png" href="/assets/images/sde-mining-logo.png">
 <link rel="shortcut icon" type="image/png" href="/assets/images/sde-mining-logo.png">
@@ -1083,27 +1289,38 @@ header.site-header .header-actions [hidden] {
           <div class="chart-header">
             <div>
               <h1 class="chart-title" id="chart-title">Gold &#183; XAU/USD</h1>
-              <div class="chart-subtitle">Interactive chart &#183; TradingView</div>
+              <div class="chart-subtitle">Live Market &#183; </div>
             </div>
-            <span class="chart-tag">MARKET CHART</span>
+            <span class="chart-tag">Live MARKET</span>
           </div>
 
           <div class="chart-frame">
-            <iframe
-              id="tradingview-chart"
-              title="TradingView interactive market chart"
-              src="https://s.tradingview.com/widgetembed/?symbol=OANDA%3AXAUUSD&interval=5&hidesidetoolbar=0&symboledit=0&saveimage=0&toolbarbg=101a2b&theme=dark&style=1&timezone=Etc%2FUTC&withdateranges=1&hideideas=1&locale=en"
-              frameborder="0"
-              allowtransparency="true"
-              scrolling="no"
-              allowfullscreen>
-            </iframe>
-          </div>
+  <div id="tradingview-chart" class="tradingview-widget-container" style="width:100%;height:100%;">
+    <div class="tradingview-widget-container__widget" style="width:100%;height:100%;"></div>
+    <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+    {
+      "autosize": true,
+      "symbol": "OANDA:XAUUSD",
+      "interval": "5",
+      "timezone": "Etc/UTC",
+      "theme": "dark",
+      "style": "1",
+      "locale": "en",
+      "withdateranges": true,
+      "hide_side_toolbar": false,
+      "hide_top_toolbar": false,
+      "hide_legend": false,
+      "allow_symbol_change": true,
+      "save_image": false,
+      "backgroundColor": "#0b1220",
+      "calendar": false,
+      "support_host": "https://www.tradingview.com"
+    }
+    </script>
+  </div>
+</div>
 
-          <div class="chart-footer">
-            <span>Chart provided by TradingView</span>
-            <span>Order prices use the SDE CORE market feed</span>
-          </div>
+
         </article>
 
         <article class="panel history-panel">
@@ -1111,10 +1328,67 @@ header.site-header .header-actions [hidden] {
             <span>Trade History</span>
             <span class="chart-tag">YOUR ORDERS</span>
           </h2>
-          <div id="recent-orders" class="history-list">
+          <div class="history-column-head" aria-hidden="true">
+    <span>Market</span>
+    <span>Date &amp; Time</span>
+    <span>Stake</span>
+    <span>Entry Price</span>
+    <span>Profit/Loss</span>
+    <span>Status</span>
+  </div>
+  <div id="recent-orders" class="history-list">
             <div class="empty-state">Loading trade history&#8230;</div>
           </div>
         </article>
+        <!-- SDE TRADING PERFORMANCE PANEL -->
+        <article class="panel performance-panel">
+          <h2 class="panel-heading">
+            <span>Trading Performance</span>
+            <span class="chart-tag">ALL-TIME</span>
+          </h2>
+          <div class="performance-grid">
+            <div class="performance-stat">
+              <span class="performance-label">Total Trades</span>
+              <strong id="performance-total-trades">0</strong>
+            </div>
+            <div class="performance-stat">
+              <span class="performance-label">Winning Trades</span>
+              <strong id="performance-winning-trades" class="profit-positive">0</strong>
+            </div>
+            <div class="performance-stat">
+              <span class="performance-label">Losing Trades</span>
+              <strong id="performance-losing-trades" class="profit-negative">0</strong>
+            </div>
+            <div class="performance-stat">
+              <span class="performance-label">Win Rate</span>
+              <strong id="performance-win-rate">0%</strong>
+            </div>
+            <div class="performance-stat performance-net">
+              <span class="performance-label">Net Profit / Loss</span>
+              <strong id="performance-net">0.00 USDT</strong>
+            </div>
+          </div>
+        </article>
+<!-- SDE PROFIT LOSS TREND PANEL -->
+<article class="panel performance-panel" id="profit-loss-trend-panel">
+  <h2 class="panel-heading">
+    <span>Profit / Loss Trend</span>
+    <span class="chart-tag">ALL-TIME</span>
+  </h2>
+
+  <div class="trend-chart-wrap">
+    <canvas
+      id="profit-loss-trend"
+      role="img"
+      aria-label="Cumulative trading profit and loss chart">
+    </canvas>
+
+    <div id="profit-loss-trend-empty" class="trend-empty" hidden>
+      Complete some trades to see your Profit / Loss Trend.
+    </div>
+  </div>
+</article>
+
       </section>
 
       <aside class="right-column">
@@ -1327,7 +1601,7 @@ header.site-header .header-actions [hidden] {
           name: "Ethereum",
           shortName: "Ethereum",
           category: "crypto",
-          icon: "Îž",
+          icon: "ETH",
           chart: "BINANCE%3AETHUSDT"
         },
         {
@@ -1367,7 +1641,7 @@ header.site-header .header-actions [hidden] {
           name: "Dogecoin",
           shortName: "Dogecoin",
           category: "crypto",
-          icon: "Ã",
+          icon: "DOGE",
           chart: "BINANCE%3ADOGEUSDT"
         },
         {
@@ -1506,9 +1780,39 @@ function updateMarketTradingAvailability() {
           left.className = "side-market-left";
 
           const icon = document.createElement("span");
-          icon.className = "market-icon" +
-            (market.category === "metals" ? " gold-icon" : "");
-          icon.textContent = market.icon;
+icon.className = "market-icon" +
+  (market.category === "metals" ? " gold-icon" : "");
+
+const marketLogos = {
+  "XAU/USD": "https://www.bullionvault.com/gold-guide/sites/media-cms-en/files/1-gold-bar-2014-9999-4924x2452.jpg",
+"XAG/USD": "https://www.bullionvault.com/gold-guide/sites/media-cms-en/files/silver-bar-2000x1562.jpg",
+"XPT/USD": "https://www.bullionvault.com/gold-guide/sites/media-cms-en/files/platinum-bar-2000x1173.jpg",
+"XPD/USD": "https://www.bullionvault.com/gold-guide/sites/media-cms-en/files/palladium-bar-2000x1134.jpg",
+
+  "BTC/USDT": "https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/btc.png",
+  "ETH/USDT": "https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/eth.png",
+  "BNB/USDT": "https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/bnb.png",
+  "SOL/USDT": "https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/sol.png",
+  "XRP/USDT": "https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/xrp.png",
+  "ADA/USDT": "https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/ada.png",
+  "DOGE/USDT": "https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/doge.png",
+  "TRX/USDT": "https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/trx.png",
+  "LINK/USDT": "https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/link.png",
+  "LTC/USDT": "https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/ltc.png"
+};
+
+const logo = document.createElement("img");
+logo.className = "market-icon-image";
+logo.src = marketLogos[market.symbol] || "";
+logo.alt = market.shortName + " logo";
+logo.loading = "lazy";
+
+logo.onerror = () => {
+  logo.remove();
+  icon.textContent = market.icon;
+};
+
+icon.appendChild(logo);
 
           const identity = document.createElement("span");
 
@@ -1551,7 +1855,43 @@ function updateMarketTradingAvailability() {
         }
       }
 
-      function selectMarket(symbol) {
+      function renderTradingViewChart(symbol) {
+  const mount = $("tradingview-chart");
+  if (!mount) return;
+
+  mount.replaceChildren();
+
+  const widget = document.createElement("div");
+  widget.className = "tradingview-widget-container__widget";
+  widget.style.width = "100%";
+  widget.style.height = "100%";
+
+  const script = document.createElement("script");
+  script.type = "text/javascript";
+  script.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
+  script.async = true;
+  script.textContent = JSON.stringify({
+    autosize: true,
+    symbol: decodeURIComponent(symbol),
+    interval: "5",
+    timezone: "Etc/UTC",
+    theme: "dark",
+    style: "1",
+    locale: "en",
+    withdateranges: true,
+    hide_side_toolbar: false,
+    hide_top_toolbar: false,
+    hide_legend: false,
+    allow_symbol_change: true,
+    save_image: false,
+    backgroundColor: "#0b1220",
+    calendar: false,
+    support_host: "https://www.tradingview.com"
+  });
+
+  mount.append(widget, script);
+}
+function selectMarket(symbol) {
         const market = marketBySymbol[symbol];
         if (!market) return;
 
@@ -1570,12 +1910,7 @@ function updateMarketTradingAvailability() {
           tradeAsset.value = symbol;
         }
 
-        $("tradingview-chart").src =
-          "https://s.tradingview.com/widgetembed/?symbol=" +
-          market.chart +
-          "&interval=5&hidesidetoolbar=0&symboledit=0&saveimage=0" +
-          "&toolbarbg=101a2b&theme=dark&style=1" +
-          "&timezone=Etc%2FUTC&withdateranges=1&hideideas=1&locale=en";
+        renderTradingViewChart(market.chart);
 
         document.querySelectorAll("[data-select-market]").forEach((button) => {
           button.classList.toggle(
@@ -1813,8 +2148,22 @@ function updateMarketTradingAvailability() {
         walletBalance = Number(data.balance);
         $("wallet-balance").textContent = money(walletBalance) + " USDT";
       }
+function formatTradeDateTime(value) {
+  if (!value) return "-";
 
-      function buildOrderElement(order) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+
+  return new Intl.DateTimeFormat(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZoneName: "short"
+  }).format(date);
+}
+      function buildOrderElement(order, showLabels = true) {
   const row = document.createElement("div");
   row.className = "history-item history-grid";
 
@@ -1823,9 +2172,9 @@ function updateMarketTradingAvailability() {
     : "Closed";
 
   const profitLoss = order.profit_loss === null ||
-                     order.profit_loss === undefined
-    ? "—"
-    : money(order.profit_loss) + " USDT";
+                   order.profit_loss === undefined
+  ? "-"
+  : money(order.profit_loss) + " USDT";
 
   const profitClass =
     order.profit_loss === null || order.profit_loss === undefined
@@ -1837,8 +2186,12 @@ function updateMarketTradingAvailability() {
   const fields = [
     {
       label: "Market",
-      value: order.asset_symbol + " · " +
-        String(order.side || "").toUpperCase()
+      value: order.asset_symbol + " - " +
+  String(order.side || "").toUpperCase()
+    },
+    {
+      label: "Date & Time",
+      value: formatTradeDateTime(order.opened_at)
     },
     {
       label: "Stake",
@@ -1873,25 +2226,291 @@ function updateMarketTradingAvailability() {
       (field.className ? " " + field.className : "");
     value.textContent = field.value;
 
-    cell.append(label, value);
+    if (showLabels) {
+      cell.append(label, value);
+    } else {
+      cell.append(value);
+    }
+
     row.append(cell);
   });
 
   return row;
 }
 
-      async function loadOrders() {
-        const { data, error } = await sgecoreSupabase
-          .from("trading_orders")
-          .select(
-            "id, asset_symbol, side, stake_amount, entry_price, status, opened_at, expires_at, profit_loss"
-          )
-          .eq("user_id", currentUser.id)
-          .eq("order_type", "timed")
-          .order("opened_at", { ascending: false })
-          .limit(10);
+function updateTradingPerformance(orders) {
+  const completedTrades = (orders || []).filter(order => {
+  return String(order.status || "").toLowerCase() === "closed" &&
+    order.profit_loss !== null &&
+    order.profit_loss !== undefined &&
+    Number.isFinite(Number(order.profit_loss));
+});
 
-        if (error) throw error;
+  const totalTrades = completedTrades.length;
+
+  const winningTrades = completedTrades.filter(
+    order => Number(order.profit_loss) > 0
+  ).length;
+
+  const losingTrades = completedTrades.filter(
+    order => Number(order.profit_loss) < 0
+  ).length;
+
+  const netProfit = completedTrades.reduce(
+    (total, order) => total + Number(order.profit_loss),
+    0
+  );
+
+  const winRate = totalTrades > 0
+    ? winningTrades / totalTrades * 100
+    : 0;
+
+  $("performance-total-trades").textContent = totalTrades;
+  $("performance-winning-trades").textContent = winningTrades;
+  $("performance-losing-trades").textContent = losingTrades;
+  $("performance-win-rate").textContent = winRate.toFixed(1) + "%";
+
+  const netElement = $("performance-net");
+  netElement.textContent = money(netProfit) + " USDT";
+  netElement.classList.toggle("profit-positive", netProfit > 0);
+  netElement.classList.toggle("profit-negative", netProfit < 0);
+}
+function renderProfitLossTrend(orders) {
+  const canvas = $("profit-loss-trend");
+  const empty = $("profit-loss-trend-empty");
+
+  if (!canvas || !empty) return;
+
+  const completed = (orders || [])
+    .filter(order => {
+  const profit = Number(order.profit_loss);
+
+  return String(order.status || "").toLowerCase() === "closed" &&
+    order.profit_loss !== null &&
+    order.profit_loss !== undefined &&
+    Number.isFinite(profit) &&
+    order.opened_at &&
+    !Number.isNaN(new Date(order.opened_at).getTime());
+})
+    .sort((a, b) =>
+      new Date(a.opened_at).getTime() -
+      new Date(b.opened_at).getTime()
+    );
+
+  if (!completed.length) {
+    canvas.style.display = "none";
+    empty.hidden = false;
+    return;
+  }
+
+  canvas.style.display = "block";
+  empty.hidden = true;
+
+  // Group completed trade results by the customer's local date.
+  const dailyResults = new Map();
+
+  completed.forEach(order => {
+    const date = new Date(order.opened_at);
+    const key = [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      String(date.getDate()).padStart(2, "0")
+    ].join("-");
+
+    dailyResults.set(
+      key,
+      (dailyResults.get(key) || 0) + Number(order.profit_loss)
+    );
+  });
+
+  let cumulative = 0;
+
+  const points = Array.from(dailyResults.entries())
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([date, dailyProfit]) => {
+      cumulative += dailyProfit;
+      return { date, value: cumulative };
+    });
+
+  // Keep the latest 30 daily points for a readable chart.
+  const visiblePoints = points.slice(-30);
+
+  function drawChart() {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const ratio = window.devicePixelRatio || 1;
+    const width = rect.width;
+    const height = rect.height;
+
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    const left = 65;
+    const right = 15;
+    const top = 18;
+    const bottom = 34;
+
+    const chartWidth = width - left - right;
+    const chartHeight = height - top - bottom;
+
+    const values = visiblePoints.map(point => point.value);
+    let min = Math.min(0, ...values);
+    let max = Math.max(0, ...values);
+
+    if (min === max) {
+      min -= 1;
+      max += 1;
+    }
+
+    const padding = (max - min) * 0.12;
+    min -= padding;
+    max += padding;
+
+    const x = index => left +
+      (visiblePoints.length === 1
+        ? chartWidth / 2
+        : index / (visiblePoints.length - 1) * chartWidth);
+
+    const y = value =>
+      top + (max - value) / (max - min) * chartHeight;
+
+    ctx.font = "10px Arial";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+
+    // Horizontal grid and value labels.
+    for (let i = 0; i <= 4; i++) {
+      const value = max - (max - min) * i / 4;
+      const position = y(value);
+
+      ctx.beginPath();
+      ctx.strokeStyle = "rgba(165,178,197,0.14)";
+      ctx.lineWidth = 1;
+      ctx.moveTo(left, position);
+      ctx.lineTo(width - right, position);
+      ctx.stroke();
+
+      ctx.fillStyle = "#a5b2c5";
+      ctx.fillText(value.toFixed(2), left - 9, position);
+    }
+
+    // Zero-profit reference line.
+    const zeroY = y(0);
+    ctx.beginPath();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = "rgba(165,178,197,0.55)";
+    ctx.moveTo(left, zeroY);
+    ctx.lineTo(width - right, zeroY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const lineColor =
+      visiblePoints[visiblePoints.length - 1].value >= 0
+        ? "#d9b45d"
+        : "#f06b75";
+
+    // Trend line.
+    ctx.beginPath();
+
+    visiblePoints.forEach((point, index) => {
+      const px = x(index);
+      const py = y(point.value);
+
+      if (index === 0) {
+        ctx.moveTo(px, py);
+      } else {
+        ctx.lineTo(px, py);
+      }
+    });
+
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 2.5;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.stroke();
+
+    // Latest point.
+    const lastIndex = visiblePoints.length - 1;
+    ctx.beginPath();
+    ctx.arc(
+      x(lastIndex),
+      y(visiblePoints[lastIndex].value),
+      4,
+      0,
+      Math.PI * 2
+    );
+    ctx.fillStyle = lineColor;
+    ctx.fill();
+
+    // Local date labels.
+    ctx.fillStyle = "#a5b2c5";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+
+    const labelCount = Math.min(5, visiblePoints.length);
+
+    for (let i = 0; i < labelCount; i++) {
+      const index = labelCount === 1
+        ? 0
+        : Math.round(
+            i * (visiblePoints.length - 1) / (labelCount - 1)
+          );
+
+      const date = new Date(
+        visiblePoints[index].date + "T12:00:00"
+      );
+
+      ctx.fillText(
+        new Intl.DateTimeFormat(undefined, {
+          day: "2-digit",
+          month: "short"
+        }).format(date),
+        x(index),
+        height - bottom + 12
+      );
+    }
+  }
+
+  drawChart();
+
+  if (!canvas.dataset.resizeBound) {
+    window.addEventListener("resize", drawChart);
+    canvas.dataset.resizeBound = "true";
+  }
+}
+async function loadOrders() {
+        const allOrders = [];
+        const pageSize = 1000;
+        let offset = 0;
+
+        // Retrieve all timed trades for accurate performance statistics.
+        while (true) {
+          const { data, error } = await sgecoreSupabase
+            .from("trading_orders")
+            .select(
+              "id, asset_symbol, side, stake_amount, entry_price, status, opened_at, expires_at, profit_loss"
+            )
+            .eq("user_id", currentUser.id)
+            .eq("order_type", "timed")
+            .order("opened_at", { ascending: false })
+            .range(offset, offset + pageSize - 1);
+
+          if (error) throw error;
+
+          const page = data || [];
+          allOrders.push(...page);
+
+          if (page.length < pageSize) break;
+          offset += pageSize;
+        }
+
+        updateTradingPerformance(allOrders);
+    renderProfitLossTrend(allOrders);
 
         const mainContainer = $("recent-orders");
         const sideContainer = $("sidebar-orders");
@@ -1899,22 +2518,23 @@ function updateMarketTradingAvailability() {
         mainContainer.replaceChildren();
         sideContainer.replaceChildren();
 
-        if (!data || data.length === 0) {
+        if (allOrders.length === 0) {
           mainContainer.textContent = "No timed trades yet.";
           sideContainer.textContent = "No timed trades yet.";
           return;
         }
 
-        for (const order of data) {
-          mainContainer.append(buildOrderElement(order));
+        // Show only the latest 10 trades in the main history.
+        for (const order of allOrders.slice(0, 10)) {
+          mainContainer.append(buildOrderElement(order, false));
         }
 
-        for (const order of data.slice(0, 3)) {
+        // Preserve the latest 3 trades in the sidebar.
+        for (const order of allOrders.slice(0, 3)) {
           sideContainer.append(buildOrderElement(order));
         }
       }
-
-      async function refresh() {
+async function refresh() {
   if (refreshInProgress) return;
 
   refreshInProgress = true;
@@ -2066,15 +2686,8 @@ await loadWallet();
               "The selected market price is unavailable or stale."
             );
           }
+          // BUY/SELL trades execute immediately without browser confirmation.
 
-          const confirmed = window.confirm(
-            "Open " + side.toUpperCase() + " trade on " + asset +
-            " for " + selectedDuration + " seconds with a " +
-            money(stake) + " USDT stake?\n\n" +
-            "A loss may result in losing the full stake."
-          );
-
-          if (!confirmed) return;
 
           const { data: orderId, error } = await sgecoreSupabase.rpc(
             "open_sge_timed_trade",
@@ -2151,5 +2764,15 @@ updateMarketTradingAvailability();
 <script src="../js/market-ticker.js"></script>
 
 <script src="../js/auth-ui.js"></script>
-  <script src="../js/main.js"></script>`r`n</body>
+<script src="../js/main.js"></script>
+
+<!-- Precious metal image attribution -->
+<div class="metal-image-credit">
+  <a href="https://www.bullionvault.com/gold-guide/gold-bar-images"
+     target="_blank" rel="noopener noreferrer">
+    Precious metal image credits: BullionVault (CC BY 4.0)
+  </a>
+</div>
+
+</body>
 </html>

@@ -1,4 +1,4 @@
-
+﻿
 /* =========================================================
    SDE CORE — MAIN WEBSITE STYLESHEET
    Dark Navy & Gold | Consolidated Responsive Layout
@@ -4345,4 +4345,30 @@ main .contact-section {
 header.site-header [hidden],
 header.site-header .header-actions [hidden] {
   display: none !important;
+}
+/* SDE Trading - Asset Logo Images */
+.market-icon-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 38px;
+  max-height: 38px;
+  object-fit: contain;
+  border-radius: 50%;
+}
+/* Precious Metal Image Attribution */
+.metal-image-credit {
+  text-align: center;
+  padding: 12px;
+  font-size: 11px;
+  color: #a5b2c5;
+}
+
+.metal-image-credit a {
+  color: #d9b45d;
+  text-decoration: none;
+}
+
+.metal-image-credit a:hover {
+  text-decoration: underline;
 }

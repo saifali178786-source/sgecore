@@ -780,7 +780,7 @@ async function renderKyc() {
 
     details.forEach(([label, value]) => {
       detailList.append(el("strong", label));
-      detailList.append(el("span", value || "—"));
+      detailList.append(el("span", value || "-"));
     });
 
     panel.append(detailList);
@@ -1996,26 +1996,146 @@ function showDepositDetails(d, memberMap, walletMap) {
         await loadPage("deposits");
       }
 
-      async function renderWithdrawals() {
-        const rows = await query("withdrawal_requests",
-          "id,user_id,wallet_id,currency,network,destination_address,amount,fee,status,transaction_hash,reviewed_by,reviewed_at,created_at",
-          { order: "created_at", limit: 500 }
-        );
 
-        const warning = el("div", undefined, "notice warning");
-        warning.textContent = "Read-only mode. Do not approve, reject, or manually change balances here. A secure database review function must be created and tested first.";
-        content.append(warning);
+async function renderWithdrawals() {
+  const rows = await query(
+    "withdrawal_requests",
+    "id,user_id,wallet_id,currency,network,destination_address,withdrawal_method,bank_country,bank_account_holder,bank_name,bank_account_number,bank_swift_code,amount,fee,status,transaction_hash,reviewed_by,reviewed_at,created_at",
+    { order: "created_at", limit: 500 }
+  );
 
-        content.append(table(
-          ["Date", "Customer", "Currency", "Network", "Destination", "Amount", "Fee", "Status", "Transaction hash"],
-          rows,
-          (w) => tr([
-            date(w.created_at), shortId(w.user_id), w.currency, w.network,
-            w.destination_address, money(w.amount, w.currency), money(w.fee, w.currency),
-            badge(w.status), w.transaction_hash
-          ])
-        ));
+  // Retrieve the existing 5-digit customer UIDs.
+  const memberMap = await getMemberIdMap(
+    rows.map(w => w.user_id)
+  );
+
+  const heading = el("div", undefined, "page-head");
+  heading.append(el("h2", "Withdrawal Requests"));
+  heading.append(el("p", "Review customer withdrawal requests and manage their status."));
+  heading.append(
+    button("Refresh data", () => loadPage("withdrawals"), "secondary")
+  );
+  content.append(heading);
+
+  const pendingCount = rows.filter(w => w.status === "pending").length;
+
+  content.append(
+    el(
+      "div",
+      "Total requests: " + rows.length +
+      " | Pending review: " + pendingCount,
+      "notice"
+    )
+  );
+
+  content.append(table(
+    [
+      "Date",
+      "Customer UID",
+      "Method",
+      "Destination / Bank Details",
+      "Amount",
+      "Fee",
+      "Status",
+      "Transaction Hash",
+      "Actions"
+    ],
+    rows,
+    (w) => {
+      let destination = "";
+
+      if (w.withdrawal_method === "bank") {
+        destination = [
+          "Country: " + (w.bank_country || "-"),
+          "Account holder: " + (w.bank_account_holder || "-"),
+          "Bank: " + (w.bank_name || "-"),
+          "Account / IBAN: " + (w.bank_account_number || "-"),
+          "SWIFT: " + (w.bank_swift_code || "-")
+        ].join(" | ");
+      } else {
+        destination =
+          (w.network || "-") + ": " +
+          (w.destination_address || "-");
       }
+
+      const rowActions = w.status === "pending"
+        ? actions(
+            button(
+              "Approve",
+              () => reviewWithdrawal(w, "approve"),
+              "primary"
+            ),
+            button(
+              "Reject",
+              () => reviewWithdrawal(w, "reject"),
+              "danger"
+            )
+          )
+        : el("span", "No action required", "muted");
+
+      return tr([
+        date(w.created_at),
+        memberIdFor(w.user_id, memberMap),
+        w.withdrawal_method === "bank" ? "Bank transfer" : "Crypto",
+        destination,
+        money(w.amount, w.currency),
+        money(w.fee, w.currency),
+        badge(
+  w.status === "approved"
+    ? "Approved"
+    : w.status === "processing"
+      ? "Processing"
+      : w.status.charAt(0).toUpperCase() + w.status.slice(1)
+),
+        w.transaction_hash || "-",
+        rowActions
+      ]);
+    }
+  ));
+}
+
+async function reviewWithdrawal(withdrawal, decision) {
+  const isApprove = decision === "approve";
+
+  const confirmation = isApprove
+    ? "Approve this withdrawal request?\n\nThe request will move to PROCESSING. You must complete the external bank or cryptocurrency transfer separately."
+    : "Reject this withdrawal request?\n\nThe database function will refund the amount to the customer's Delivery Wallet.";
+
+  if (!confirm(confirmation)) return;
+
+  try {
+    const result = await sgecoreSupabase.rpc(
+      "review_sde_withdrawal",
+      {
+        p_request_id: withdrawal.id,
+        p_decision: decision
+      }
+    );
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    message(
+      "globalMessage",
+      isApprove
+        ? "Withdrawal approved and moved to processing. Complete the external transfer separately."
+        : "Withdrawal rejected. The database function has processed the refund.",
+      "success"
+    );
+
+    await loadPage("withdrawals");
+
+  } catch (error) {
+    console.error("Withdrawal review error:", error);
+
+    message(
+      "globalMessage",
+      "Withdrawal review failed: " + error.message,
+      "error"
+    );
+  }
+}
 
       async function renderInvestments() {
         const rows = await query("investments", "id,user_id,plan_id,wallet_id,principal,currency,status,created_at", {

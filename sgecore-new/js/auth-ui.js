@@ -1,4 +1,4 @@
-﻿
+
 (() => {
   "use strict";
 
@@ -245,6 +245,32 @@
 
       dropdown.appendChild(logoutButton);
 
+      // Show Team Dashboard only to leaders of active teams.
+      const currentAccountMenu = accountMenu;
+
+      supabase.rpc("sde_is_active_team_leader")
+        .then(({ data, error }) => {
+          if (error) {
+            console.error("Team leader status check failed:", error);
+            return;
+          }
+
+          if (data !== true || accountMenu !== currentAccountMenu) return;
+
+          const teamDashboardLink = document.createElement("a");
+          teamDashboardLink.href = isHomepage
+            ? "pages/team-leader-dashboard.html"
+            : "team-leader-dashboard.html";
+          teamDashboardLink.textContent = "Team Dashboard";
+          teamDashboardLink.style.cssText =
+            "display:block;padding:10px;color:#f5f7fb;text-decoration:none;";
+
+          dropdown.insertBefore(teamDashboardLink, logoutButton);
+        })
+        .catch((error) => {
+          console.error("Team Dashboard menu check failed:", error);
+        });
+
       toggle.addEventListener("click", () => {
         dropdown.hidden = !dropdown.hidden;
         toggle.setAttribute("aria-expanded", String(!dropdown.hidden));
@@ -318,6 +344,3 @@
     initializeAuthUI();
   }
 })();
-
-
-
