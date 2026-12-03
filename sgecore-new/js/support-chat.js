@@ -1,4 +1,4 @@
-﻿
+
 /* SDE CORE - CUSTOMER SUPPORT WITH FILE ATTACHMENTS
    Automatic support access for every authenticated customer.
 */
@@ -246,21 +246,37 @@
       return;
     }
 
+    const ticket = activeTicket;
+
     const { data, error } = await client
       .from("support_messages")
       .select("id,message,sender_role,created_at,attachment_path")
-      .eq("ticket_id", activeTicket.id)
+      .eq("ticket_id", ticket.id)
       .order("created_at", { ascending: true });
 
     if (error) throw error;
 
-    const ticketChanged = renderedTicketId !== activeTicket.id;
+    if (activeTicket !== ticket) return;
+
+    // Mark admin replies as Seen only while the customer chat is open.
+    if (!panel.hidden) {
+      const { error: seenError } = await client.rpc(
+        "sde_mark_customer_support_messages_seen",
+        { p_ticket_id: ticket.id }
+      );
+
+      if (seenError) {
+        console.warn("Could not update support message read status:", seenError);
+      }
+    }
+
+    const ticketChanged = renderedTicketId !== ticket.id;
 
     // Only clear the chat when switching to a different ticket.
     if (ticketChanged) {
       messagesBox.replaceChildren();
       renderedMessageIds.clear();
-      renderedTicketId = activeTicket.id;
+      renderedTicketId = ticket.id;
     }
 
     const wasAtBottom =
@@ -308,7 +324,7 @@
     }
 
     setClosed(
-      ["closed", "resolved"].includes(activeTicket.status)
+      ["closed", "resolved"].includes(ticket.status)
     );
 
     status("");
@@ -747,5 +763,3 @@
   );
 
 })();
-
-
