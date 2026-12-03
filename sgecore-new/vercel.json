@@ -1,16 +1,16 @@
-{
+﻿{
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "redirects": [
     {
       "source": "/pages/admin.html",
-      "destination": "/secure-access-portal-Qwe123X9-admin-entry",
-      "permanent": true
+      "destination": "/admin-access-disabled",
+      "permanent": false
     },
     {
       "source": "/pages/admin",
-      "destination": "/secure-access-portal-Qwe123X9-admin-entry",
-      "permanent": true
+      "destination": "/admin-access-disabled",
+      "permanent": false
     },
     {
       "source": "/:path*",
