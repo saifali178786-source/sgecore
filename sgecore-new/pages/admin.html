@@ -411,7 +411,7 @@
           <button id="refreshButton">Refresh data</button>
         </div>
         <div id="globalMessage" class="message"></div>
-        <div id="pageContent"><div class="loading">Loading dashboard…</div></div>
+        <div id="pageContent"><div class="loading">Loading dashboard...</div></div>
       </main>
     </div>
   </div>
@@ -475,7 +475,7 @@
 
       function money(value, currency = "USDT") {
         const n = Number(value);
-        if (!Number.isFinite(n)) return "—";
+        if (!Number.isFinite(n)) return "-";
         return n.toLocaleString(undefined, {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2
@@ -483,7 +483,7 @@
       }
 function shortId(value) {
   if (value === null || value === undefined || value === "") {
-    return "—";
+    return "-";
   }
 
   const text = String(value);
@@ -493,9 +493,9 @@ function shortId(value) {
   return text.slice(0, 8) + "..." + text.slice(-4);
 }
       function date(value) {
-        if (!value) return "—";
+        if (!value) return "-";
         const d = new Date(value);
-        return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString();
+        return Number.isNaN(d.getTime()) ? "-" : d.toLocaleString();
       }
 
       async function getMemberIdMap(userIds) {
@@ -572,7 +572,7 @@ function memberIdFor(userId, memberMap) {
         cells.forEach((cell) => {
           const td = el("td");
           if (cell instanceof Node) td.append(cell);
-          else td.textContent = cell === undefined || cell === null ? "—" : String(cell);
+          else td.textContent = cell === undefined || cell === null ? "-" : String(cell);
           row.append(td);
         });
         return row;
@@ -587,7 +587,7 @@ function memberIdFor(userId, memberMap) {
       function fieldLabel(labelText, value) {
         const wrap = el("div", undefined, "detail-list");
         wrap.append(el("div", labelText, "key"));
-        wrap.append(el("div", value === undefined || value === null ? "—" : String(value)));
+        wrap.append(el("div", value === undefined || value === null ? "-" : String(value)));
         return wrap;
       }
 
@@ -671,7 +671,7 @@ function memberIdFor(userId, memberMap) {
         $("pageSubtitle").textContent = pageInfo[page][1];
         message("globalMessage", "");
         clear(content);
-        content.append(el("div", "Loading " + pageInfo[page][0].toLowerCase() + "…", "loading"));
+        content.append(el("div", "Loading " + pageInfo[page][0].toLowerCase() + "...", "loading"));
 
         document.querySelectorAll(".nav-button").forEach((b) => {
           b.classList.toggle("active", b.dataset.page === page);
@@ -983,7 +983,7 @@ if (row.document_back_path) {
         });
 
         const balanceText = Object.keys(balances).length
-          ? Object.entries(balances).map(([c, v]) => money(v, c)).join(" · ")
+          ? Object.entries(balances).map(([c, v]) => money(v, c)).join(" | ")
           : "No wallet balances";
 
         const grid = el("div", undefined, "grid");
@@ -1139,7 +1139,7 @@ if (row.document_back_path) {
         customerSelect.id = "creditCustomer";
         customerSelect.required = true;
 
-        const defaultOption = el("option", "Loading customers…");
+        const defaultOption = el("option", "Loading customers...");
         defaultOption.value = "";
         customerSelect.append(defaultOption);
         customerField.append(customerLabel, customerSelect);
@@ -1241,7 +1241,7 @@ if (row.document_back_path) {
 
             const placeholder = el(
               "option",
-              term ? "Select a matching customer…" : "Select a customer…"
+              term ? "Select a matching customer..." : "Select a customer..."
             );
             placeholder.value = "";
             customerSelect.append(placeholder);
@@ -1262,7 +1262,7 @@ if (row.document_back_path) {
                 p.email || "No email",
                 p.member_id ? "Member " + p.member_id : "",
                 "ID " + shortId(p.id)
-              ].filter(Boolean).join(" · ");
+              ].filter(Boolean).join(" | ");
 
               const option = el("option", label);
               option.value = p.id;
@@ -1376,8 +1376,8 @@ if (row.document_back_path) {
           if (!confirm(confirmation)) return;
 
           submit.disabled = true;
-          submit.textContent = "Processing…";
-          status.textContent = "Submitting the secured database request…";
+          submit.textContent = "Processing...";
+          status.textContent = "Submitting the secured database request...";
 
           try {
             const { data, error } = await sgecoreSupabase.rpc(
@@ -1619,7 +1619,7 @@ async function renderTransactions() {
         profile.member_id || "Member ID unavailable",
         profile.full_name || "Unnamed customer",
         profile.email || "No email"
-      ].join(" — ");
+      ].join(" - ");
 
       const customerOption = el("option", label);
       customerOption.value = profile.id;
@@ -1704,7 +1704,7 @@ async function renderTransactions() {
       const customerInfo = el(
         "p",
         (profile.member_id || "Member ID unavailable") +
-        " · " +
+        " | " +
         (profile.full_name || profile.email || "Customer"),
         "muted small"
       );
@@ -1735,8 +1735,8 @@ async function renderTransactions() {
             displayType,
             money(transaction.amount, transaction.currency),
             badge(transaction.status),
-            transaction.description || "—",
-            transaction.reference_id || "—"
+            transaction.description || "-",
+            transaction.reference_id || "-"
           ]);
         }
       );
@@ -1926,7 +1926,7 @@ async function renderDeposits() {
         memberIdFor(d.user_id, memberMap),
         [d.method, d.network].filter(Boolean).join(" / "),
         money(d.amount, d.currency),
-        d.transaction_hash || d.payment_reference || "—",
+        d.transaction_hash || d.payment_reference || "-",
         badge(d.status),
         actions(...reviewButtons)
       ]);
@@ -2162,7 +2162,11 @@ async function reviewWithdrawal(withdrawal, decision) {
 
   
 
+let sdeTeamManagementRenderVersion = 0;
+
 async function renderTeamManagement() {
+  const thisRenderVersion = ++sdeTeamManagementRenderVersion;
+
   content.innerHTML = "";
 
   const wrapper = document.createElement("div");
@@ -2284,6 +2288,9 @@ async function renderTeamManagement() {
           style="display:block;margin-bottom:7px;color:#dce5f1;">
           Select Customer
         </label>
+        <input id="sdeCustomerSearch" type="search"
+          placeholder="Search by name, email, or member ID..."
+          style="width:100%;box-sizing:border-box;margin-bottom:9px;padding:11px 12px;border-radius:7px;border:1px solid #34445b;background:#07111f;color:#fff;">
         <select id="sdeCustomerUser" required
           style="width:100%;padding:12px;border-radius:7px;border:1px solid #34445b;background:#07111f;color:#fff;">
           <option value="">Loading customers...</option>
@@ -2328,6 +2335,28 @@ async function renderTeamManagement() {
   wrapper.append(createCard, leaderCard, customerCard, listCard);
   content.append(wrapper);
 
+  // REFRESH DATA - register immediately after displaying the Team Management UI.
+  const refreshTeamsButton = wrapper.querySelector("#sdeRefreshTeams");
+
+  refreshTeamsButton.addEventListener("click", async event => {
+    event.preventDefault();
+
+    if (refreshTeamsButton.disabled) return;
+
+    refreshTeamsButton.disabled = true;
+    refreshTeamsButton.textContent = "Refreshing...";
+
+    try {
+      await loadTeams();
+    } catch (error) {
+      console.error("Team Management refresh failed:", error);
+      teamList.textContent = "Refresh failed: " + (error.message || error);
+    } finally {
+      refreshTeamsButton.disabled = false;
+      refreshTeamsButton.textContent = "Refresh Data";
+    }
+  });
+
   const teamList = wrapper.querySelector("#sdeTeamList");
   const createForm = wrapper.querySelector("#sdeCreateTeamForm");
   const createMessage = wrapper.querySelector("#sdeTeamCreateMessage");
@@ -2338,14 +2367,18 @@ async function renderTeamManagement() {
   const customerForm = wrapper.querySelector("#sdeAssignCustomerForm");
 const customerTeamSelect = wrapper.querySelector("#sdeCustomerTeam");
 const customerUserSelect = wrapper.querySelector("#sdeCustomerUser");
+const customerSearch = wrapper.querySelector("#sdeCustomerSearch");
 const customerMessage = wrapper.querySelector("#sdeCustomerMessage");
 const assignedCustomerList = wrapper.querySelector("#sdeAssignedCustomerList");
 
   let teams = [];
+  let allTeams = [];
+  let teamView = 'active';
   let profiles = [];
   let customerIds = new Set();
 let customerAssignments = [];
 let memberships = [];
+let eligibleCustomers = [];
 
   function setMessage(element, text, success) {
     element.textContent = text;
@@ -2359,56 +2392,215 @@ let memberships = [];
     select.append(option);
   }
 
+  function renderCustomerDropdown() {
+    const previousCustomer = customerUserSelect.value;
+    const query = customerSearch.value.trim().toLowerCase();
+
+    customerUserSelect.replaceChildren();
+    addOption(customerUserSelect, "", "Select a customer");
+
+    eligibleCustomers.forEach(profile => {
+      const name = profile.full_name || "Unnamed Customer";
+      const email = profile.email || "No email";
+      const memberId = profile.member_id || "N/A";
+
+      const searchableText = `${name} ${email} ${memberId}`.toLowerCase();
+      if (!searchableText.includes(query)) return;
+
+      const assignment = customerAssignments.find(
+        item => item.user_id === profile.id
+      );
+
+      const assignedTeam = assignment
+        ? allTeams.find(team => team.id === assignment.team_id)
+        : null;
+
+      const assignmentLabel = assignment
+        ? ` | Currently assigned: ${assignedTeam?.team_name || "Another team"}`
+        : " | Not assigned";
+
+      addOption(
+        customerUserSelect,
+        profile.id,
+        `${name} | ${email} | ID: ${memberId}${assignmentLabel}`
+      );
+    });
+
+    if (
+      previousCustomer &&
+      Array.from(customerUserSelect.options).some(
+        option => option.value === previousCustomer
+      )
+    ) {
+      customerUserSelect.value = previousCustomer;
+    }
+  }
+
+  customerSearch.addEventListener("input", renderCustomerDropdown);
+
   // LOAD TEAMS, USERS AND MEMBERSHIPS
   async function loadTeams() {
-    teamList.textContent = "Loading teams...";
 
-    const [
-      teamResult,
-      profileResult,
-      customerResult,
-      memberResult
-    ] = await Promise.all([
-      sgecoreSupabase.from("teams").select("*"),
-      sgecoreSupabase.from("profiles")
-        .select("id, full_name, email, member_id"),
-      sgecoreSupabase.from("team_customers")
-  .select("user_id, team_id"),
-      sgecoreSupabase.from("team_members")
-        .select("user_id, team_id, member_role, is_active")
-    ]);
-
-    const errorResult = [
-      teamResult,
-      profileResult,
-      customerResult,
-      memberResult
-    ].find(result => result.error);
-
-    if (errorResult) {
-      teamList.textContent =
-        "Unable to load Team Management data: " +
-        errorResult.error.message;
-      return;
+    // Stop outdated calls before they can change the page.
+    if (
+      thisRenderVersion !== sdeTeamManagementRenderVersion ||
+      !wrapper.isConnected ||
+      !teamList ||
+      !assignedCustomerList ||
+      !wrapper.contains(teamList) ||
+      !wrapper.contains(assignedCustomerList)
+    ) {
+      return false;
     }
 
-    teams = (teamResult.data || []).filter(
-      team => team.is_active !== false
-    );
+    teamList.textContent = "Loading teams...";
+    assignedCustomerList.textContent = "Loading customers...";
 
-    profiles = profileResult.data || [];
+    const selects = [
+      teamSelect,
+      userSelect,
+      customerTeamSelect,
+      customerUserSelect
+    ];
 
-    customerAssignments = customerResult.data || [];
+    selects.forEach(select => {
+      select.disabled = true;
+    });
 
-customerIds = new Set(
-  customerAssignments.map(item => item.user_id)
-);
+    let teamResult, profileResult, customerResult, memberResult;
 
-    memberships = memberResult.data || [];
+    const runTeamQuery = (name, request) => {
+      console.info("[Team Management] Started:", name);
 
+      let timer;
+
+      return Promise.race([
+        Promise.resolve(request).then(result => {
+          console.info("[Team Management] Finished:", name, result);
+          return result;
+        }),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => {
+            reject(new Error(name + " request timed out after 20 seconds."));
+          }, 20000);
+        })
+      ]).finally(() => clearTimeout(timer));
+    };
+
+    try {
+      const results = await Promise.all([
+      runTeamQuery("Teams", sgecoreSupabase.from("teams").select("*")),
+      runTeamQuery("Profiles", sgecoreSupabase.from("profiles").select("id, full_name, email, member_id")),
+      runTeamQuery("Team customers", sgecoreSupabase.from("team_customers").select("user_id, team_id")),
+      runTeamQuery("Team members", sgecoreSupabase.from("team_members").select("user_id, team_id, member_role, is_active"))
+    ]);
+      // Ignore results from an older or no-longer-visible Team Management page.
+      if (
+        thisRenderVersion !== sdeTeamManagementRenderVersion ||
+        !wrapper.isConnected
+      ) {
+        return false;
+      }
+      const queryNames = [
+        "Teams",
+        "Profiles",
+        "Team customers",
+        "Team members"
+      ];
+
+      const failedIndex = results.findIndex(result => result?.error);
+
+      if (failedIndex !== -1) {
+        throw new Error(
+          queryNames[failedIndex] + ": " +
+          results[failedIndex].error.message
+        );
+      }
+
+      [
+        teamResult,
+        profileResult,
+        customerResult,
+        memberResult
+      ] = results;
+
+      allTeams = teamResult.data || [];
+      teams = allTeams.filter(team => team.is_active !== false);
+      profiles = profileResult.data || [];
+      customerAssignments = customerResult.data || [];
+      customerIds = new Set(
+        customerAssignments.map(item => item.user_id)
+      );
+      memberships = memberResult.data || [];
+
+      selects.forEach(select => {
+        select.disabled = false;
+      });
+
+      leaderMessage.textContent = "";
+      customerMessage.textContent = "";
+
+               } catch (error) {
+
+      // Ignore errors from an outdated Team Management page.
+      if (
+        thisRenderVersion !== sdeTeamManagementRenderVersion ||
+        !wrapper.isConnected ||
+        !teamList ||
+        !assignedCustomerList ||
+        !wrapper.contains(teamList) ||
+        !wrapper.contains(assignedCustomerList)
+      ) {
+        return false;
+      }
+
+      const errorText = error?.message || String(error);
+      const visibleError =
+        "Team Management could not load: " + errorText;
+
+      teamList.textContent = visibleError;
+      assignedCustomerList.textContent = visibleError;
+
+      [
+        [teamSelect, "Team list unavailable"],
+        [userSelect, "User list unavailable"],
+        [customerTeamSelect, "Team list unavailable"],
+        [customerUserSelect, "Customer list unavailable"]
+      ].forEach(([select, label]) => {
+        select.replaceChildren();
+        addOption(select, "", label);
+        select.disabled = true;
+      });
+
+      setMessage(leaderMessage, visibleError, false);
+      setMessage(customerMessage, visibleError, false);
+      console.error("SDE Team Management load failed:", error);
+      return false;
+    }
+console.log("[Team Management] Queries processed:", {
+  teams: allTeams.length,
+  activeTeams: teams.length,
+  profiles: profiles.length,
+  customerAssignments: customerAssignments.length,
+  memberships: memberships.length
+});
     // DISPLAY ASSIGNED CUSTOMERS
-    assignedCustomerList.replaceChildren();
+    console.log("[Team Management] Assigned customer element:", assignedCustomerList);
 
+if (!assignedCustomerList) {
+  console.error("[Team Management] assignedCustomerList element not found.");
+  return false;
+}
+
+try {
+  assignedCustomerList.replaceChildren();
+  console.log("[Team Management] replaceChildren completed");
+} catch (error) {
+  console.error("[Team Management] replaceChildren failed:", error);
+  return false;
+}
+
+console.log("[Team Management] Started rendering assigned customers:", customerAssignments.length);
     if (!customerAssignments.length) {
       assignedCustomerList.textContent =
         "No customers have been assigned to any team yet.";
@@ -2439,7 +2631,7 @@ customerIds = new Set(
           item => item.id === assignment.user_id
         );
 
-        const team = teams.find(
+        const team = allTeams.find(
           item => item.id === assignment.team_id
         );
 
@@ -2522,6 +2714,7 @@ customerIds = new Set(
 
     // TEAM DROPDOWN
     const previousTeam = teamSelect.value;
+    console.log("[Team Management] Assigned customers rendering completed");
 
     teamSelect.replaceChildren();
 
@@ -2602,11 +2795,6 @@ customerIds = new Set(
   }
 
   // CUSTOMER USER DROPDOWN
-  const previousCustomer = customerUserSelect.value;
-
-  customerUserSelect.replaceChildren();
-  addOption(customerUserSelect, "", "Select a customer");
-
   const activeLeaderIds = new Set(
     memberships
       .filter(member =>
@@ -2616,167 +2804,302 @@ customerIds = new Set(
       .map(member => member.user_id)
   );
 
-  const eligibleCustomers = profiles.filter(
+  eligibleCustomers = profiles.filter(
     profile => !activeLeaderIds.has(profile.id)
   );
 
-  eligibleCustomers.forEach(profile => {
-    const name = profile.full_name || "Unnamed Customer";
-    const email = profile.email || "No email";
-    const memberId = profile.member_id || "N/A";
+  renderCustomerDropdown();
+console.log("[Team Management] Customer dropdown rendered");
 
-    const assignment = customerAssignments.find(
-      item => item.user_id === profile.id
-    );
-
-    const assignedTeam = assignment
-      ? teams.find(team => team.id === assignment.team_id)
-      : null;
-
-    const assignmentLabel = assignment
-      ? ` | Currently assigned: ${assignedTeam?.team_name || "Another team"}`
-      : " | Not assigned";
-
-    addOption(
-      customerUserSelect,
-      profile.id,
-      `${name} | ${email} | ID: ${memberId}${assignmentLabel}`
-    );
-  });
-
-  if (
-    eligibleCustomers.some(profile => profile.id === previousCustomer)
-  ) {
-    customerUserSelect.value = previousCustomer;
-  }
-
-
-    // EXISTING TEAMS TABLE
-    if (!teams.length) {
-      teamList.textContent = "No active teams have been created yet.";
-      return;
-    }
-
-    const table = document.createElement("table");
-    table.style.cssText =
-      "width:100%;border-collapse:collapse;color:#dce5f1;";
-
-    const thead = document.createElement("thead");
-    const headerRow = document.createElement("tr");
-
-        [
-      "Team Name",
-      "Description",
-      "Team Leader",
-      "Team ID",
-      "Action"
-    ].forEach(label => {
-      const th = document.createElement("th");
-      th.textContent = label;
-      th.style.cssText =
-        "padding:12px;text-align:left;border-bottom:1px solid #34445b;color:#f0d58c;";
-      headerRow.append(th);
-    });
-
-    thead.append(headerRow);
-    table.append(thead);
-
-    const tbody = document.createElement("tbody");
-
-    teams.forEach(team => {
-      const row = document.createElement("tr");
-
-      const leader = memberships.find(member =>
-        member.team_id === team.id &&
-        member.member_role === "team_leader" &&
-        member.is_active === true
+// ACTIVE AND DEACTIVATED TEAMS
+    function renderTeamTable() {
+      const activeTeams = allTeams.filter(
+        team => team.is_active !== false
       );
 
-      const leaderProfile = leader
-        ? profiles.find(profile => profile.id === leader.user_id)
-        : null;
+      const deactivatedTeams = allTeams.filter(
+        team => team.is_active === false
+      );
 
-      const leaderName = leaderProfile
-        ? `${leaderProfile.full_name || "Unnamed User"} (${leaderProfile.email || "No email"})`
-        : "Not assigned";
+      const displayedTeams = teamView === "active"
+        ? activeTeams
+        : deactivatedTeams;
 
-      const values = [
-        team.team_name || "Unnamed Team",
-        team.description || "—",
-        leaderName,
-        team.id || "—"
-      ];
+      const tabs = document.createElement("div");
+      tabs.style.cssText =
+        "display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;";
 
-            values.forEach(value => {
-        const td = document.createElement("td");
-        td.textContent = String(value);
-        td.style.cssText =
-          "padding:12px;border-bottom:1px solid #26364a;overflow-wrap:anywhere;";
-        row.append(td);
-      });
+      function makeTab(label, view, count) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = `${label} (${count})`;
+        button.style.cssText =
+          "padding:9px 16px;border:1px solid #d9b45d;" +
+          "border-radius:7px;cursor:pointer;font-weight:600;" +
+          (teamView === view
+            ? "background:#d9b45d;color:#07111f;"
+            : "background:transparent;color:#f0d58c;");
 
-      // REMOVE TEAM LEADER
-      const actionCell = document.createElement("td");
-      actionCell.style.cssText =
-        "padding:12px;border-bottom:1px solid #26364a;";
-
-      if (leader) {
-        const removeLeaderButton = document.createElement("button");
-        removeLeaderButton.type = "button";
-        removeLeaderButton.textContent = "Remove Leader";
-        removeLeaderButton.style.cssText =
-          "padding:7px 13px;border:1px solid #d66b6b;border-radius:6px;background:#351c25;color:#ffaaaa;cursor:pointer;font-weight:600;white-space:nowrap;";
-
-        removeLeaderButton.addEventListener("click", async () => {
-          const leaderName =
-            leaderProfile?.full_name || "this team leader";
-
-          if (!confirm(
-            `Remove ${leaderName} as leader of ${team.team_name}?`
-          )) {
-            return;
-          }
-
-          removeLeaderButton.disabled = true;
-          removeLeaderButton.textContent = "Removing...";
-
+        button.addEventListener("click", () => {
+          teamView = view;
           try {
-            const { data, error } = await sgecoreSupabase.rpc(
-              "sde_remove_team_leader",
-              {
-                p_team_id: team.id,
-                p_user_id: leader.user_id
-              }
-            );
+  console.log("[Team Management] Starting team table rendering");
 
-            if (error) throw error;
+  renderTeamTable();
 
-            if (data && data.success === false) {
-              throw new Error("Team leader removal was not completed.");
-            }
+  console.log("[Team Management] Team table rendered successfully");
+} catch (error) {
+  console.error("[Team Management] Team table rendering failed:", error);
 
-            alert("Team leader removed successfully.");
-            await loadTeams();
-
-          } catch (error) {
-            alert("Unable to remove team leader: " + error.message);
-            removeLeaderButton.disabled = false;
-            removeLeaderButton.textContent = "Remove Leader";
-          }
+  teamList.textContent =
+    "Unable to display teams: " + (error.message || error);
+}
         });
 
-        actionCell.append(removeLeaderButton);
-      } else {
-        actionCell.textContent = "—";
+        tabs.append(button);
       }
 
-      row.append(actionCell);
-      tbody.append(row);
-    });
+      makeTab("Active Teams", "active", activeTeams.length);
+      makeTab("Deactivated Teams", "inactive", deactivatedTeams.length);
 
-    table.append(tbody);
-    teamList.replaceChildren(table);
-  }
+      if (!displayedTeams.length) {
+        const message = document.createElement("div");
+        message.style.cssText = "padding:16px;color:#9eacc0;";
+        message.textContent = teamView === "active"
+          ? "No active teams have been created yet."
+          : "No deactivated teams.";
+
+        teamList.replaceChildren(tabs, message);
+        return;
+      }
+
+      const table = document.createElement("table");
+      table.style.cssText =
+        "width:100%;border-collapse:collapse;color:#dce5f1;";
+
+      const thead = document.createElement("thead");
+      const headerRow = document.createElement("tr");
+
+      [
+        "Team Name",
+        "Description",
+        "Team Leader",
+        "Team ID",
+        "Action"
+      ].forEach(label => {
+        const th = document.createElement("th");
+        th.textContent = label;
+        th.style.cssText =
+          "padding:12px;text-align:left;border-bottom:1px solid #34445b;color:#f0d58c;";
+        headerRow.append(th);
+      });
+
+      thead.append(headerRow);
+      table.append(thead);
+
+      const tbody = document.createElement("tbody");
+
+      displayedTeams.forEach(team => {
+        const row = document.createElement("tr");
+
+        const leader = memberships.find(member =>
+          member.team_id === team.id &&
+          member.member_role === "team_leader" &&
+          member.is_active === true
+        );
+
+        const leaderProfile = leader
+          ? profiles.find(profile => profile.id === leader.user_id)
+          : null;
+
+        const leaderName = leaderProfile
+          ? `${leaderProfile.full_name || "Unnamed User"} (${leaderProfile.email || "No email"})`
+          : "Not assigned";
+
+        [
+          team.team_name || "Unnamed Team",
+          team.description || "-",
+          leaderName,
+          team.id || "-"
+        ].forEach(value => {
+          const td = document.createElement("td");
+          td.textContent = String(value);
+          td.style.cssText =
+            "padding:12px;border-bottom:1px solid #26364a;overflow-wrap:anywhere;";
+          row.append(td);
+        });
+
+        const actionCell = document.createElement("td");
+        actionCell.style.cssText =
+          "padding:12px;border-bottom:1px solid #26364a;";
+
+        const actionGroup = document.createElement("div");
+        actionGroup.style.cssText =
+          "display:flex;gap:8px;flex-wrap:wrap;";
+
+        if (teamView === "active") {
+
+          // Existing Remove Leader action preserved.
+          if (leader) {
+            const removeLeaderButton = document.createElement("button");
+            removeLeaderButton.type = "button";
+            removeLeaderButton.textContent = "Remove Leader";
+            removeLeaderButton.style.cssText =
+              "padding:7px 13px;border:1px solid #d66b6b;border-radius:6px;background:#351c25;color:#ffaaaa;cursor:pointer;font-weight:600;white-space:nowrap;";
+
+            removeLeaderButton.addEventListener("click", async () => {
+              const leaderName =
+                leaderProfile?.full_name || "this team leader";
+
+              if (!confirm(
+                `Remove ${leaderName} as leader of ${team.team_name}?`
+              )) return;
+
+              removeLeaderButton.disabled = true;
+              removeLeaderButton.textContent = "Removing...";
+
+              try {
+                const { data, error } = await sgecoreSupabase.rpc(
+                  "sde_remove_team_leader",
+                  {
+                    p_team_id: team.id,
+                    p_user_id: leader.user_id
+                  }
+                );
+
+                if (error) throw error;
+                if (data && data.success === false) {
+                  throw new Error("Team leader removal was not completed.");
+                }
+
+                alert("Team leader removed successfully.");
+                await loadTeams();
+              } catch (error) {
+                alert("Unable to remove team leader: " + error.message);
+                removeLeaderButton.disabled = false;
+                removeLeaderButton.textContent = "Remove Leader";
+              }
+            });
+
+            actionGroup.append(removeLeaderButton);
+          }
+
+          // Deactivate team.
+          const deactivateButton = document.createElement("button");
+          deactivateButton.type = "button";
+          deactivateButton.textContent = "Deactivate Team";
+          deactivateButton.style.cssText =
+            "padding:7px 13px;border:1px solid #d99b50;border-radius:6px;background:#352819;color:#ffd18a;cursor:pointer;font-weight:600;white-space:nowrap;";
+
+          deactivateButton.addEventListener("click", async () => {
+            if (!confirm(
+              `Deactivate "${team.team_name}"?\n\n` +
+              "The team, memberships, customer assignments and history will be preserved."
+            )) return;
+
+            deactivateButton.disabled = true;
+            deactivateButton.textContent = "Deactivating...";
+
+            try {
+              const { data, error } = await sgecoreSupabase.rpc(
+                "sde_deactivate_team",
+                { p_team_id: team.id }
+              );
+
+              if (error) throw error;
+              if (data && data.success === false) {
+                throw new Error("Team deactivation was not completed.");
+              }
+
+              alert("Team deactivated successfully.");
+              await loadTeams();
+            } catch (error) {
+              alert("Unable to deactivate team: " + error.message);
+              deactivateButton.disabled = false;
+              deactivateButton.textContent = "Deactivate Team";
+            }
+          });
+
+          actionGroup.append(deactivateButton);
+
+        } else {
+
+          // Reactivate team.
+          const reactivateButton = document.createElement("button");
+          reactivateButton.type = "button";
+          reactivateButton.textContent = "Reactivate Team";
+          reactivateButton.style.cssText =
+            "padding:7px 13px;border:1px solid #65d69a;border-radius:6px;background:#173528;color:#8df0b6;cursor:pointer;font-weight:600;white-space:nowrap;";
+
+          reactivateButton.addEventListener("click", async () => {
+            if (!confirm(
+              `Reactivate "${team.team_name}"?\n\n` +
+              "The original memberships, customer assignments and history will be preserved."
+            )) return;
+
+            reactivateButton.disabled = true;
+            reactivateButton.textContent = "Reactivating...";
+
+            try {
+              const { data, error } = await sgecoreSupabase.rpc(
+                "sde_reactivate_team",
+                { p_team_id: team.id }
+              );
+
+              if (error) throw error;
+              if (data && data.success === false) {
+                throw new Error("Team reactivation was not completed.");
+              }
+
+              alert("Team reactivated successfully.");
+              await loadTeams();
+            } catch (error) {
+              alert("Unable to reactivate team: " + error.message);
+              reactivateButton.disabled = false;
+              reactivateButton.textContent = "Reactivate Team";
+            }
+          });
+
+          actionGroup.append(reactivateButton);
+        }
+
+        actionCell.append(actionGroup);
+        row.append(actionCell);
+        tbody.append(row);
+      });
+
+      table.append(tbody);
+      teamList.replaceChildren(tabs, table);
+      console.log("[Team Management] DOM identity check:", {
+  teamListConnected: teamList.isConnected,
+  teamListIsCurrentElement:
+    teamList === document.getElementById("sdeTeamList"),
+  customerListConnected: assignedCustomerList.isConnected,
+  customerListIsCurrentElement:
+    assignedCustomerList === document.getElementById("sdeAssignedCustomerList")
+});
+      console.log("[Team Management] Final table check:", {
+  teamListFound: !!teamList,
+  childCount: teamList.childElementCount,
+  tableRows: table.querySelectorAll("tbody tr").length,
+  visibleText: teamList.innerText
+});
+    }
+
+        try {
+      console.log("[Team Management] Starting team table rendering");
+
+      renderTeamTable();
+
+      console.log("[Team Management] Team table rendered successfully");
+        } catch (error) {
+      console.error("[Team Management] Team table rendering failed:", error);
+
+      teamList.textContent =
+        "Unable to display teams: " + (error.message || error);
+    }
+
+  } // END OF loadTeams()
 
   // CREATE TEAM
   createForm.addEventListener("submit", async event => {
@@ -2972,16 +3295,10 @@ customerIds = new Set(
     }
   });
 
-  // REFRESH DATA
-  wrapper.querySelector("#sdeRefreshTeams")
-    .addEventListener("click", async () => {
-      await loadTeams();
-    });
-
   await loadTeams();
+
 }
 
-    
 async function renderTeamTrade() {
   const settingsCard = el("div", undefined, "card");
   settingsCard.append(el("h2", "Team Trade Control"));
@@ -3073,7 +3390,7 @@ async function renderTeamTrade() {
 
       const option = el(
         "option",
-        memberId + " — " + name + " (" + email + ")"
+        memberId + " - " + name + " (" + email + ")"
       );
 
       option.value = profile.id;
@@ -3267,7 +3584,7 @@ async function renderTeamTrade() {
     el("label", "Matching Customers"),
     customerSelect,
     selectedDetails,
-    el("label", "Win Percentage (0–100)"),
+    el("label", "Win Percentage (0-100)"),
     percentageInput,
     el("label", "Enable settings for this account"),
     enabledInput,
@@ -3558,7 +3875,7 @@ async function renderCustomerLabels() {
           profile.member_id || shortId(profile.id),
           profile.full_name || "Unnamed customer",
           profile.email
-        ].filter(Boolean).join(" · ");
+        ].filter(Boolean).join(" | ");
 
         const option = el("option", optionText);
         option.value = profile.id;
@@ -3636,7 +3953,7 @@ async function renderCustomerLabels() {
       return tr([
         profile.member_id || shortId(item.member.user_id),
         profile.full_name || "Unnamed customer",
-        profile.email || "—",
+        profile.email || "-",
         date(item.member.created_at),
         actions(
           button("Remove", async () => {
@@ -3795,7 +4112,7 @@ async function renderSupport() {
           p.member_id || shortId(p.id),
           p.full_name || p.email || "Customer",
           p.email
-        ].filter(Boolean).join(" · ");
+        ].filter(Boolean).join(" | ");
 
         const opt = el("option", label);
         opt.value = p.id;
@@ -3851,7 +4168,7 @@ const autoRepliesTitle = el("div", "Automatic Support Replies", "");
 autoRepliesTitle.style.cssText = "font-size:17px;font-weight:700;color:#f0d58c;";
 autoRepliesHeader.append(autoRepliesTitle);
 
-const addAutoReplyButton = button("＋ Add New Reply", () => {
+const addAutoReplyButton = button("+ Add New Reply", () => {
     autoReplyEditingId = null;
     autoReplyForm.reset();
     autoReplyEnabled.checked = true;
@@ -4066,10 +4383,10 @@ async function loadAutoReplies() {
 
         const keywordText = reply.keywords && reply.keywords.length
             ? reply.keywords.join(", ")
-            : "No keywords — used as fallback";
+            : "No keywords - used as fallback";
         const details = el(
             "div",
-            "Priority: " + reply.priority + "  •  " + keywordText,
+            "Priority: " + reply.priority + "  -  " + keywordText,
             ""
         );
         details.style.cssText = "font-size:11px;color:#9eacc0;margin-top:6px;line-height:1.5;";
@@ -4140,9 +4457,6 @@ async function loadAutoReplies() {
     });
 }
 
-content.append(autoRepliesCard);
-loadAutoReplies();
-
 // SUPPORT INBOX FILTERS
   const toolbar = el("div", undefined, "toolbar");
 
@@ -4212,6 +4526,29 @@ loadAutoReplies();
     return statusMatches && labelMatches;
   });
 
+  // COUNT UNREAD CUSTOMER MESSAGES FOR EACH TICKET
+  const unreadCounts = new Map();
+  const ticketIds = filtered.map(ticket => ticket.id);
+
+  if (ticketIds.length) {
+    const { data: unreadRows, error: unreadError } =
+      await sgecoreSupabase
+        .from("support_messages")
+        .select("ticket_id")
+        .in("ticket_id", ticketIds)
+        .eq("sender_role", "customer")
+        .is("admin_read_at", null);
+
+    if (unreadError) throw unreadError;
+
+    (unreadRows || []).forEach(row => {
+      unreadCounts.set(
+        row.ticket_id,
+        (unreadCounts.get(row.ticket_id) || 0) + 1
+      );
+    });
+  }
+
   // TICKET TABLE WITH CUSTOMER LABELS
   content.append(table(
     [
@@ -4221,7 +4558,8 @@ loadAutoReplies();
       "Subject",
       "Customer labels",
       "Status",
-      "Actions"
+      "Actions",
+      "Messages Notification"
     ],
     filtered,
     t => {
@@ -4265,10 +4603,26 @@ loadAutoReplies();
           "Open conversation",
           () => showTicket(t, p),
           "primary"
-        )
+        ),
+        (() => {
+          const count = unreadCounts.get(t.id) || 0;
+          const notification = el(
+            "span",
+            count ? count + " unread" : "All read"
+          );
+
+          notification.style.cssText = count
+            ? "display:inline-block;padding:6px 10px;border-radius:20px;background:rgba(217,180,93,.14);border:1px solid #d9b45b;color:#e5c879;font-size:12px;font-weight:700;white-space:nowrap;"
+            : "color:#94a3b8;font-size:12px;white-space:nowrap;";
+
+          return notification;
+        })()
       ]);
     }
   ));
+
+  content.append(autoRepliesCard);
+  loadAutoReplies();
 
   // SUPABASE REALTIME UPDATES
   if (supportRealtimeChannel) {
@@ -4507,16 +4861,33 @@ async function renderTicketLabels(ticket) {
             const rows = await query("profiles", "id,member_id,full_name,email", { eq: ["id", ticket.user_id], limit: 1 });
             profile = rows[0] || {};
           }
-          const messages = await query("support_messages", "id,ticket_id,sender_id,sender_role,message,attachment_path,created_at", { eq: ["ticket_id", ticket.id], order: "created_at", limit: 500 });
+          const { error: markReadError } = await sgecoreSupabase
+            .from("support_messages")
+            .update({ admin_read_at: new Date().toISOString() })
+            .eq("ticket_id", ticket.id)
+            .eq("sender_role", "customer")
+            .is("admin_read_at", null);
+
+          if (markReadError) throw markReadError;
+
+          const messages = await query(
+            "support_messages",
+            "id,ticket_id,sender_id,sender_role,message,attachment_path,created_at,admin_read_at,customer_read_at",
+            {
+              eq: ["ticket_id", ticket.id],
+              order: "created_at",
+              limit: 500
+            }
+          );
           clear(content);
           const box = el("div", undefined, "card");
           const head = el("div", undefined, "page-head");
           const heading = el("div");
           heading.append(el("h2", ticket.subject || "Support ticket"));
-          heading.append(el("div", "Customer Member ID: " + (profile.member_id || "Not assigned") + " Â· " + (profile.full_name || profile.email || shortId(ticket.user_id)), "muted"));
+          heading.append(el("div", "Customer Member ID: " + (profile.member_id || "Not assigned") + " | " + (profile.full_name || profile.email || shortId(ticket.user_id)), "muted"));
           heading.append(el("div", "Ticket " + ticket.id, "muted small"));
           head.append(heading, button("Back to support", () => loadPage("support"))); box.append(head);
-          [["Customer name", profile.full_name || "—"], ["Email", profile.email || "—"], ["Member ID", profile.member_id || "—"], ["User ID", ticket.user_id], ["Status", ticket.status], ["Created", date(ticket.created_at)], ["Last activity", date(ticket.last_message_at || ticket.updated_at)]]
+          [["Customer name", profile.full_name || "-"], ["Email", profile.email || "-"], ["Member ID", profile.member_id || "-"], ["User ID", ticket.user_id], ["Status", ticket.status], ["Created", date(ticket.created_at)], ["Last activity", date(ticket.last_message_at || ticket.updated_at)]]
             .forEach(([k,v]) => box.append(fieldLabel(k,v)));
             // Customer labels panel
           const customerLabelsPanel = await renderTicketLabels(ticket);
@@ -4678,6 +5049,21 @@ async function renderTicketLabels(ticket) {
                   attachmentBox.textContent =
                     "Attachment could not be loaded: " + error.message;
                 });
+            }
+
+            // Admin-only customer read receipt.
+            if (isAdmin) {
+              const receipt = el(
+                "div",
+                m.customer_read_at ? "Seen" : "Unseen"
+              );
+
+              receipt.style.cssText =
+                "margin-top:9px;text-align:right;font-size:10px;font-weight:700;letter-spacing:.3px;color:" +
+                (m.customer_read_at ? "#7dd3a7" : "#94a3b8") +
+                ";";
+
+              bubble.append(receipt);
             }
 
             row.append(bubble);
@@ -4856,7 +5242,7 @@ content.append(msgBox);
           (a) => tr([
             date(a.created_at), shortId(a.admin_id), a.action,
             a.entity_type, shortId(a.entity_id),
-            a.details ? JSON.stringify(a.details) : "—"
+            a.details ? JSON.stringify(a.details) : "ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â"
           ])
         ));
       }
@@ -4879,7 +5265,7 @@ content.append(msgBox);
           return;
         }
 
-        message("loginMessage", "Sending password recovery email…");
+        message("loginMessage", "Sending password recovery email...");
 
         try {
           const redirectTo = new URL(
@@ -4908,7 +5294,7 @@ content.append(msgBox);
       });
       $("loginForm").addEventListener("submit", async (event) => {
         event.preventDefault();
-        message("loginMessage", "Signing in…");
+        message("loginMessage", "Signing in...");
 
         try {
           const { data, error } = await sgecoreSupabase.auth.signInWithPassword({
