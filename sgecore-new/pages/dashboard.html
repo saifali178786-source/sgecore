@@ -1,4 +1,4 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -702,11 +702,152 @@
 .account-kyc-button {
     margin-top:15px;
 }
+
+    /* Compact Welcome section inside My Account */
+    .account-welcome {
+      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid #26384f;
+    }
+
+    .account-welcome .page-heading {
+      font-size: clamp(25px, 3vw, 32px);
+    }
+
+    .account-welcome .page-description {
+      margin-top: 8px;
+    }
+
+    .account-welcome .status-line {
+      margin-top: 12px;
+    }
 </style>
   <link rel="stylesheet" href="../css/support-chat.css">
 <link rel="icon" type="image/png" href="/assets/images/sde-mining-logo.png">
 <link rel="shortcut icon" type="image/png" href="/assets/images/sde-mining-logo.png">
 <link rel="apple-touch-icon" href="/assets/images/sde-mining-logo.png">
+<style>
+/* Dashboard mobile horizontal overflow fix */
+@media (max-width: 600px) {
+
+  .dashboard-header {
+    display: flex;
+    flex-wrap: wrap;
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+
+  .dashboard-header .header-actions {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .dashboard-header #logout-button {
+    flex: 0 0 auto;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  #sge-support-widget {
+    left: auto !important;
+    right: 12px !important;
+    max-width: calc(100vw - 24px);
+    box-sizing: border-box;
+  }
+
+  #sge-support-widget #sge-support-toggle {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  #sge-support-widget * {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
+</style>
+<style>
+/* SDE DASHBOARD - SINGLE LINE MOBILE HEADER FIX */
+@media (max-width: 600px) {
+
+  .dashboard-header {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 10px 12px !important;
+    box-sizing: border-box !important;
+  }
+
+  .dashboard-header .dashboard-brand {
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+  }
+
+  .dashboard-header .brand-logo-image {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    object-fit: contain !important;
+  }
+
+  .dashboard-header .header-actions {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    gap: 6px !important;
+    margin: 0 !important;
+  }
+
+  .dashboard-header .header-link {
+    display: none !important;
+  }
+
+  .dashboard-header .currency-control {
+    flex: 0 0 auto !important;
+    gap: 0 !important;
+    min-width: 0 !important;
+  }
+
+  .dashboard-header .currency-control label {
+    display: none !important;
+  }
+
+  .dashboard-header .currency-control select {
+    width: 74px !important;
+    min-width: 0 !important;
+    max-width: 74px !important;
+    min-height: 36px !important;
+    padding: 6px 4px !important;
+    font-size: 12px !important;
+  }
+
+  .dashboard-header #refresh-button,
+  .dashboard-header #logout-button {
+    flex: 0 0 auto !important;
+    min-height: 36px !important;
+    padding: 7px 8px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+  }
+}
+</style>
 </head>
 
 <body>
@@ -743,114 +884,17 @@
   </header>
 
   <main class="dashboard-main">
-    <section class="welcome-card" aria-labelledby="dashboard-title">
-      <p class="eyebrow">Member area</p>
-      <h1 class="page-heading" id="dashboard-title">Welcome to <span>SDE CORE</span></h1>
-      <p class="page-description">
-        Manage your account, view your wallets, transfer funds between accounts,
-        and access SDE CORE services from one place.
-      </p>
-      <p class="status-line" role="status" aria-live="polite">
+<section class="dashboard-card account-card" aria-labelledby="account-heading">
+    <div class="account-welcome">
+    <p class="eyebrow">Member area</p>
+    <h1 class="page-heading" id="dashboard-title">Welcome to <span>SDE CORE</span></h1>
+    
+    <p class="status-line" role="status" aria-live="polite">
         <span class="status-dot" id="status-dot" aria-hidden="true"></span>
         <span id="dashboard-status">Loading your account...</span>
-      </p>
-    </section>
-
-    <section class="wallet-section" aria-labelledby="wallet-heading">
-      <h2 class="card-heading" id="wallet-heading">My Wallets</h2>
-      <p class="card-description">View your available wallet balances.</p>
-
-      <div class="wallet-grid">
-        <article class="wallet-card">
-          <div class="wallet-top">
-            <h3 class="wallet-title">Delivery Wallet</h3>
-            <span class="wallet-icon" aria-hidden="true">↗</span>
-          </div>
-          <p class="wallet-label">Available balance</p>
-          <p class="wallet-balance">
-            <span id="delivery-balance">—</span>
-            <span class="wallet-currency" id="delivery-currency-label">USDT</span>
-          </p>
-          <p class="wallet-description">Your Delivery Wallet balance.</p>
-          <p class="wallet-status" id="delivery-wallet-status" role="status"></p>
-        </article>
-
-        <article class="wallet-card">
-          <div class="wallet-top">
-            <h3 class="wallet-title">Funding Wallet</h3>
-            <span class="wallet-icon" aria-hidden="true">◇</span>
-          </div>
-          <p class="wallet-label">Available balance</p>
-          <p class="wallet-balance">
-            <span id="funding-balance">—</span>
-            <span class="wallet-currency" id="funding-currency-label">USDT</span>
-          </p>
-          <p class="wallet-description">Your Funding Wallet balance.</p>
-          <p class="wallet-status" id="funding-wallet-status" role="status"></p>
-        </article>
-      </div>
-
-      <p class="wallet-message" id="wallet-message" role="status" aria-live="polite"></p>
-      <p class="wallet-status" id="exchange-rate-status" role="status" aria-live="polite">Display currency rates are loading…</p>
-    </section>
-
-    <section class="dashboard-card" style="margin-top:22px" aria-labelledby="transfer-heading">
-      <h2 class="card-heading" id="transfer-heading">Transfer Between Accounts</h2>
-      <p class="card-description">
-        Move USDT between your Delivery and Funding wallets. Transfers are processed
-        securely by Supabase.
-      </p>
-
-      <form id="transfer-form">
-        <div class="form-field">
-          <label for="transfer-direction">Transfer direction</label>
-          <select id="transfer-direction" required>
-            <option value="delivery-funding">Delivery Wallet → Funding Wallet</option>
-            <option value="funding-delivery">Funding Wallet → Delivery Wallet</option>
-          </select>
-        </div>
-
-        <div class="transfer-summary" aria-live="polite">
-          <div class="transfer-wallet">
-            <strong id="transfer-from-name">Delivery Wallet</strong>
-            <span id="transfer-from-balance">Available: — USDT</span>
-          </div>
-          <span class="transfer-arrow" aria-hidden="true">→</span>
-          <div class="transfer-wallet">
-            <strong id="transfer-to-name">Funding Wallet</strong>
-            <span id="transfer-to-balance">Destination wallet</span>
-          </div>
-        </div>
-
-        <div class="form-field">
-          <label for="transfer-amount">Amount (USDT)</label>
-          <input
-            id="transfer-amount"
-            name="amount"
-            type="number"
-            min="0.00000001"
-            step="0.00000001"
-            inputmode="decimal"
-            placeholder="Enter transfer amount"
-            required
-          >
-          <p class="hint">Enter an amount greater than zero and no greater than your available balance.</p>
-        </div>
-
-        <div class="transfer-actions">
-          <button class="primary-button" id="transfer-submit" type="submit">
-            Transfer to Funding Wallet
-          </button>
-          <button class="secondary-button" id="max-transfer" type="button">Use maximum</button>
-        </div>
-
-        <p class="form-message" id="transfer-message" role="status" aria-live="polite"></p>
-      </form>
-    </section>
-
-    <div class="dashboard-grid">
-      <section class="dashboard-card account-card" aria-labelledby="account-heading">
-    <h2 class="card-heading" id="account-heading">My Account</h2>
+    </p>
+</div>
+<h2 class="card-heading" id="account-heading">My Account</h2>
     <p class="card-description">Your personal account details and verification.</p>
 
     <div class="profile-avatar-area">
@@ -960,8 +1004,101 @@
         </form>
     </div>
 </section>
+    
 
-      <section class="dashboard-card" aria-labelledby="quick-links-heading">
+    <section class="wallet-section" aria-labelledby="wallet-heading">
+      <h2 class="card-heading" id="wallet-heading">My Wallets</h2>
+      <p class="card-description">View your available wallet balances.</p>
+
+      <div class="wallet-grid">
+        <article class="wallet-card">
+          <div class="wallet-top">
+            <h3 class="wallet-title">Delivery Wallet</h3>
+            <span class="wallet-icon" aria-hidden="true">↗</span>
+          </div>
+          <p class="wallet-label">Available balance</p>
+          <p class="wallet-balance">
+            <span id="delivery-balance">—</span>
+            <span class="wallet-currency" id="delivery-currency-label">USDT</span>
+          </p>
+          <p class="wallet-description">Your Delivery Wallet balance.</p>
+          <p class="wallet-status" id="delivery-wallet-status" role="status"></p>
+        </article>
+
+        <article class="wallet-card">
+          <div class="wallet-top">
+            <h3 class="wallet-title">Funding Wallet</h3>
+            <span class="wallet-icon" aria-hidden="true">◇</span>
+          </div>
+          <p class="wallet-label">Available balance</p>
+          <p class="wallet-balance">
+            <span id="funding-balance">—</span>
+            <span class="wallet-currency" id="funding-currency-label">USDT</span>
+          </p>
+          <p class="wallet-description">Your Funding Wallet balance.</p>
+          <p class="wallet-status" id="funding-wallet-status" role="status"></p>
+        </article>
+      </div>
+
+      <p class="wallet-message" id="wallet-message" role="status" aria-live="polite"></p>
+      <p class="wallet-status" id="exchange-rate-status" role="status" aria-live="polite">Display currency rates are loading…</p>
+    </section>
+
+    <section class="dashboard-card" style="margin-top:22px" aria-labelledby="transfer-heading">
+      <h2 class="card-heading" id="transfer-heading">Transfer Between Accounts</h2>
+      <p class="card-description">
+        Move USDT between your Delivery and Funding wallets. Transfers are processed
+        securely by Supabase.
+      </p>
+
+      <form id="transfer-form">
+        <div class="form-field">
+          <label for="transfer-direction">Transfer direction</label>
+          <select id="transfer-direction" required>
+            <option value="delivery-funding">Delivery Wallet → Funding Wallet</option>
+            <option value="funding-delivery">Funding Wallet → Delivery Wallet</option>
+          </select>
+        </div>
+
+        <div class="transfer-summary" aria-live="polite">
+          <div class="transfer-wallet">
+            <strong id="transfer-from-name">Delivery Wallet</strong>
+            <span id="transfer-from-balance">Available: — USDT</span>
+          </div>
+          <span class="transfer-arrow" aria-hidden="true">→</span>
+          <div class="transfer-wallet">
+            <strong id="transfer-to-name">Funding Wallet</strong>
+            <span id="transfer-to-balance">Destination wallet</span>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="transfer-amount">Amount (USDT)</label>
+          <input
+            id="transfer-amount"
+            name="amount"
+            type="number"
+            min="0.00000001"
+            step="0.00000001"
+            inputmode="decimal"
+            placeholder="Enter transfer amount"
+            required
+          >
+          <p class="hint">Enter an amount greater than zero and no greater than your available balance.</p>
+        </div>
+
+        <div class="transfer-actions">
+          <button class="primary-button" id="transfer-submit" type="submit">
+            Transfer to Funding Wallet
+          </button>
+          <button class="secondary-button" id="max-transfer" type="button">Use maximum</button>
+        </div>
+
+        <p class="form-message" id="transfer-message" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="dashboard-card" aria-labelledby="quick-links-heading">
         <h2 class="card-heading" id="quick-links-heading">Quick Access</h2>
         <p class="card-description">Explore SDE CORE.</p>
 
@@ -1004,7 +1141,6 @@
           </a>
         </nav>
       </section>
-    </div>
 
 <section class="dashboard-card transactions-card" aria-labelledby="transactions-heading">
       <div class="transactions-header">
@@ -1889,3 +2025,4 @@
 <script src="../js/kyc.js"></script>
 </body>
 </html>
+
