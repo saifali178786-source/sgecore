@@ -771,6 +771,41 @@
     box-sizing: border-box;
   }
 }
+
+/* ADD THE NEW CSS HERE */
+.dashboard-header .back-home-link {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.dashboard-header .refresh-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 !important;
+}
+
+@media (max-width: 600px) {
+  .dashboard-header .back-home-link {
+    display: inline-flex !important;
+    font-size: 11px;
+  }
+
+  .dashboard-header .refresh-icon-button {
+    width: 34px;
+    min-width: 34px;
+    height: 36px;
+    padding: 0 !important;
+  }
+}
+
+/* Then the existing closing tag */
+</style>
 </style>
 <style>
 /* SDE DASHBOARD - SINGLE LINE MOBILE HEADER FIX */
@@ -838,7 +873,7 @@
     font-size: 12px !important;
   }
 
-  .dashboard-header #refresh-button,
+    .dashboard-header #refresh-button,
   .dashboard-header #logout-button {
     flex: 0 0 auto !important;
     min-height: 36px !important;
@@ -847,15 +882,88 @@
     white-space: nowrap !important;
   }
 }
+
+/* Back to Home and compact Refresh icon */
+.dashboard-header .back-home-link {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.dashboard-header .refresh-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 !important;
+}
+
+@media (max-width: 600px) {
+  .dashboard-header .back-home-link {
+    display: inline-flex !important;
+    font-size: 11px;
+  }
+
+  .dashboard-header .refresh-icon-button {
+    width: 34px;
+    min-width: 34px;
+    height: 36px;
+    padding: 0 !important;
+  }
+}
+.dashboard-header .back-home-link {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 !important;
+  border: 1px solid rgba(217, 180, 93, 0.45);
+  border-radius: 8px;
+  color: #f0d58c;
+  text-decoration: none;
+}
+
+.dashboard-header .back-home-link svg {
+  display: block;
+}
+
+@media (max-width: 600px) {
+  .dashboard-header .back-home-link {
+    width: 34px;
+    min-width: 34px;
+    height: 36px;
+  }
+}
 </style>
 </head>
 
 <body>
   <header class="dashboard-header">
-    <a class="dashboard-brand" href="../index.html">
-      <img class="brand-logo-image" src="../assets/images/sde-mining-logo.png" alt="SDE" style="display:block;width:58px;height:58px;max-width:58px;max-height:58px;min-width:58px;object-fit:contain;flex:0 0 58px;">
-    </a>
+  <a class="dashboard-brand" href="../index.html">
+    <img class="brand-logo-image"
+         src="../assets/images/sde-mining-logo.png"
+         alt="SDE"
+         style="display:block;width:58px;height:58px;max-width:58px;max-height:58px;min-width:58px;object-fit:contain;flex:0 0 58px;">
+  </a>
 
+  <a class="header-link back-home-link"
+   href="../index.html"
+   aria-label="Back to Home"
+   title="Back to Home">
+  <svg viewBox="0 0 24 24" width="19" height="19"
+       fill="none" stroke="currentColor" stroke-width="2"
+       stroke-linecap="round" stroke-linejoin="round"
+       aria-hidden="true">
+    <path d="m3 10 9-7 9 7"/>
+    <path d="M5 9v12h14V9"/>
+    <path d="M9 21v-7h6v7"/>
+  </svg>
+</a>
     <nav class="header-actions" aria-label="Account navigation">
       <a class="header-link" href="../index.html">Home</a>
 
@@ -878,7 +986,17 @@
         </select>
       </div>
 
-      <button class="secondary-button" id="refresh-button" type="button">Refresh</button>
+      <button class="secondary-button refresh-icon-button" id="refresh-button"
+  type="button" aria-label="Refresh dashboard" title="Refresh dashboard">
+  <svg viewBox="0 0 24 24" width="19" height="19" fill="none"
+    stroke="currentColor" stroke-width="2" stroke-linecap="round"
+    stroke-linejoin="round" aria-hidden="true">
+    <path d="M20 7v5h-5"/>
+    <path d="M4 17v-5h5"/>
+    <path d="M5.6 9a7 7 0 0 1 11.5-2L20 12"/>
+    <path d="M4 12l2.9 5a7 7 0 0 0 11.5-2"/>
+  </svg>
+</button>
       <button class="logout-button" id="logout-button" type="button">Logout</button>
     </nav>
   </header>
