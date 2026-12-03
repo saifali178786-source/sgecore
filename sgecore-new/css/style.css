@@ -1,4 +1,4 @@
-﻿
+
 /* =========================================================
    SDE CORE — MAIN WEBSITE STYLESHEET
    Dark Navy & Gold | Consolidated Responsive Layout
@@ -4372,3 +4372,404 @@ header.site-header .header-actions [hidden] {
 .metal-image-credit a:hover {
   text-decoration: underline;
 }
+/* SDE CORE - HOMEPAGE MOBILE LOGIN REGISTER */
+.site-header > .mobile-header-actions {
+  display: none !important;
+}
+
+@media (max-width: 1100px) {
+  .site-header > .mobile-header-actions {
+    display: flex !important;
+    order: 2;
+    align-items: center;
+    gap: 7px;
+    margin-left: auto;
+    flex: 0 0 auto;
+  }
+
+  .site-header > .mobile-header-actions a {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 0 10px;
+    border: 1px solid rgba(217,180,93,.75);
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    box-sizing: border-box;
+  }
+
+  .site-header > .mobile-header-actions .login-btn {
+    color: #f0d58c;
+    background: #0d1a2b;
+  }
+
+  .site-header > .mobile-header-actions .register-btn {
+    color: #07111f;
+    background: #d9b45d;
+    border-color: #d9b45d;
+  }
+
+  .site-header > .menu-toggle {
+    order: 3;
+    margin-left: 8px !important;
+    flex: 0 0 40px;
+  }
+
+  .site-header > .main-nav .header-actions {
+    display: none !important;
+  }
+
+  .site-header > .mobile-header-actions [hidden] {
+    display: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .site-header > .mobile-header-actions {
+    gap: 5px;
+  }
+
+  .site-header > .mobile-header-actions a {
+    min-height: 35px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  .site-header > .menu-toggle {
+    margin-left: 6px !important;
+  }
+}
+/* =====================================================
+   SDE CORE - TABLET LAYOUT REFINEMENTS
+   Applies only between 651px and 1100px
+   ===================================================== */
+
+@media (min-width: 651px) and (max-width: 1100px) {
+
+  /* Consistent tablet page gutters */
+  .markets-container,
+  .plans-container,
+  .assets-container,
+  .mine-container,
+  .contact-container,
+  .about-page .container {
+    width: calc(100% - 40px) !important;
+    max-width: 1180px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Prevent grid children from forcing horizontal overflow */
+  .market-overview-grid,
+  .news-grid,
+  .investment-grid,
+  .assets-overview-grid,
+  .assets-section-grid,
+  .contact-info-grid,
+  .contact-form-grid,
+  .contact-office-grid,
+  .mission-grid {
+    min-width: 0;
+  }
+
+  .market-overview-grid,
+  .news-grid,
+  .investment-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .market-overview-grid > *,
+  .news-grid > *,
+  .investment-grid > *,
+  .assets-overview-grid > *,
+  .assets-section-grid > *,
+  .contact-info-grid > *,
+  .contact-form-grid > *,
+  .contact-office-grid > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Contact information cards */
+  .contact-info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  /* Keep form fields and office cards in two columns */
+  .contact-form-grid,
+  .contact-office-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  /* Trading: give the chart full tablet width */
+  .terminal,
+  .terminal-grid,
+  .main-column,
+  .right-column {
+    min-width: 0;
+    box-sizing: border-box;
+  }
+}
+
+/* Trading portrait-tablet layout */
+@media (min-width: 721px) and (max-width: 850px) {
+  .terminal-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .right-column {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    max-width: 100%;
+  }
+
+  .right-column > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .chart-frame {
+    max-width: 100%;
+  }
+}
+
+
+/* =====================================================
+   SDE CORE - TABLET HEADER FIX
+   Keep My Account visible; collapse navigation to menu
+   ===================================================== */
+
+@media (min-width: 651px) and (max-width: 1100px) {
+
+  header.site-header {
+    position: sticky !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+    min-height: 68px !important;
+    height: auto !important;
+    gap: 12px !important;
+    padding: 8px 18px !important;
+    box-sizing: border-box !important;
+  }
+
+  header.site-header > .brand {
+    order: 1 !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+  }
+
+  /* My Account stays in the header, outside the menu */
+  header.site-header > #sge-account-menu {
+    position: relative !important;
+    order: 2 !important;
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    margin: 0 0 0 auto !important;
+    z-index: 1002 !important;
+  }
+
+  header.site-header > #sge-account-menu .sge-account-trigger {
+    min-height: 40px !important;
+    padding: 0 14px !important;
+    white-space: nowrap !important;
+  }
+
+  /* Hamburger stays at the right edge */
+  header.site-header > .menu-toggle {
+    order: 3 !important;
+    display: flex !important;
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    height: 40px !important;
+    margin: 0 !important;
+  }
+
+  /* Navigation becomes a dropdown below the header */
+  header.site-header > .main-nav {
+    position: absolute !important;
+    top: 100% !important;
+    right: 0 !important;
+    left: 0 !important;
+    z-index: 1001 !important;
+    display: none !important;
+    flex: none !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-height: calc(100vh - 90px);
+    overflow-y: auto !important;
+    margin: 0 !important;
+    padding: 12px 20px 18px !important;
+    background: #0c192a !important;
+    border: 0 !important;
+    border-bottom: 1px solid rgba(217,180,93,.3) !important;
+    box-shadow: 0 16px 30px rgba(0,0,0,.3) !important;
+    transform: none !important;
+    white-space: normal !important;
+    box-sizing: border-box !important;
+  }
+
+  header.site-header > .main-nav.open {
+    display: flex !important;
+  }
+
+  header.site-header > .main-nav > a {
+    display: flex !important;
+    width: 100% !important;
+    min-height: 42px !important;
+    padding: 11px 4px !important;
+    font-size: 13px !important;
+    white-space: normal !important;
+    border-bottom: 1px solid rgba(255,255,255,.07) !important;
+    box-sizing: border-box !important;
+  }
+
+  header.site-header > .main-nav > .header-actions {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+    margin: 12px 0 0 !important;
+  }
+
+  header.site-header [hidden] {
+    display: none !important;
+  }
+}
+
+/* Desktop: My Account remains after the navigation */
+@media (min-width: 1101px) {
+  header.site-header > #sge-account-menu {
+    order: 3 !important;
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+  }
+
+  header.site-header > .main-nav {
+    order: 2 !important;
+  }
+}
+
+
+/* SDE CORE - FINAL TABLET AND MOBILE HEADER ORDER */
+@media (max-width: 1100px) {
+
+  header.site-header {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    min-height: 66px !important;
+    height: auto !important;
+    padding: 8px 12px !important;
+    box-sizing: border-box !important;
+  }
+
+  header.site-header > a.brand {
+    order: 1 !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+  }
+
+  header.site-header > #sge-account-menu {
+    order: 2 !important;
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    margin-left: auto !important;
+    margin-right: 0 !important;
+  }
+
+  header.site-header > #sge-account-menu .sge-account-trigger {
+    min-height: 38px !important;
+    padding: 0 12px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+  }
+
+  header.site-header > button.menu-toggle {
+    order: 3 !important;
+    display: flex !important;
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    height: 40px !important;
+    margin: 0 0 0 4px !important;
+  }
+
+  header.site-header > nav.main-nav {
+    position: absolute !important;
+    top: 100% !important;
+    right: 0 !important;
+    left: 0 !important;
+    z-index: 1001 !important;
+    display: none !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    flex: none !important;
+    width: 100% !important;
+    max-height: calc(100vh - 80px) !important;
+    overflow-y: auto !important;
+    gap: 0 !important;
+    margin: 0 !important;
+    padding: 12px 20px 18px !important;
+    background: #0c192a !important;
+    border: 0 !important;
+    border-bottom: 1px solid rgba(217,180,93,.3) !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+  }
+
+  header.site-header > nav.main-nav.open {
+    display: flex !important;
+  }
+
+  header.site-header > nav.main-nav > a {
+    display: flex !important;
+    width: 100% !important;
+    min-height: 42px !important;
+    padding: 11px 4px !important;
+    font-size: 13px !important;
+    white-space: normal !important;
+    box-sizing: border-box !important;
+  }
+
+  header.site-header [hidden] {
+    display: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  header.site-header {
+    min-height: 62px !important;
+    padding: 7px 10px !important;
+    gap: 6px !important;
+  }
+
+  header.site-header > #sge-account-menu .sge-account-trigger {
+    min-height: 35px !important;
+    padding: 0 9px !important;
+    font-size: 11px !important;
+  }
+
+  header.site-header > button.menu-toggle {
+    width: 36px !important;
+    height: 36px !important;
+    flex-basis: 36px !important;
+  }
+}
+

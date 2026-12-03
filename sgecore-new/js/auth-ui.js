@@ -1,4 +1,4 @@
-
+﻿
 (() => {
   "use strict";
 
@@ -125,10 +125,11 @@
     const navigation = document.querySelector(".main-nav");
     if (!navigation) return;
 
-    const loginLink = navigation.querySelector(".nav-login");
-    const registerLink = navigation.querySelector(".nav-register");
+    const header = navigation.closest(".site-header") || navigation;
+    const loginLinks = header.querySelectorAll(".nav-login");
+    const registerLinks = header.querySelectorAll(".nav-register");
 
-    if (!loginLink && !registerLink) return;
+    if (!loginLinks.length && !registerLinks.length) return;
 
     const supabase = getSupabase();
     if (!supabase?.auth) return;
@@ -147,15 +148,15 @@
     function showSignedOut() {
       removeAccountMenu();
 
-      if (loginLink) loginLink.hidden = false;
-      if (registerLink) registerLink.hidden = false;
+      loginLinks.forEach((link) => { link.hidden = false; });
+      registerLinks.forEach((link) => { link.hidden = false; });
     }
 
     function showSignedIn(user) {
       removeAccountMenu();
 
-      if (loginLink) loginLink.hidden = true;
-      if (registerLink) registerLink.hidden = true;
+      loginLinks.forEach((link) => { link.hidden = true; });
+      registerLinks.forEach((link) => { link.hidden = true; });
 
       accountMenu = document.createElement("div");
       accountMenu.id = "sge-account-menu";
@@ -286,7 +287,7 @@
       });
 
       accountMenu.append(toggle, dropdown);
-      navigation.appendChild(accountMenu);
+      header.appendChild(accountMenu);
     }
 
     // Use the existing SDE Core Supabase client.
@@ -344,3 +345,4 @@
     initializeAuthUI();
   }
 })();
+
