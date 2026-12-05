@@ -1,4 +1,4 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5219,18 +5219,276 @@ content.append(msgBox);
         } catch (e) { message("globalMessage", e.message, "error"); }
       }
 
-      async function renderAddresses() {
-        const rows = await query("deposit_addresses", "id,asset,network,address,label,is_active,created_at,updated_at", {
-          order: "created_at", limit: 500
-        });
 
-        content.append(el("div", "Read-only for now. Adding, editing, or disabling payment addresses should be restricted to a dedicated secure admin operation.", "notice"));
-        content.append(table(
-          ["Asset", "Network", "Label", "Address", "Active", "Created", "Updated"],
-          rows,
-          (a) => tr([a.asset, a.network, a.label, a.address, badge(a.is_active ? "active" : "inactive"), date(a.created_at), date(a.updated_at)])
-        ));
+
+async function renderAddresses() {
+  const rows = await query(
+    "deposit_addresses",
+    "id,asset,network,address,label,is_active,created_at,updated_at",
+    {
+      order: "created_at",
+      limit: 500
+    }
+  );
+
+  // Deposit Address editor
+  const editor = el("div", undefined, "card");
+  editor.hidden = true;
+  editor.style.marginBottom = "18px";
+
+  const heading = el("h3", "Edit Deposit Address");
+  heading.style.marginTop = "0";
+  editor.append(heading);
+
+  function makeField(labelText, value, type = "text") {
+    const wrapper = el("div");
+    wrapper.style.marginBottom = "12px";
+
+    const label = el("label", labelText);
+    label.style.display = "block";
+    label.style.marginBottom = "6px";
+    label.style.fontWeight = "600";
+
+    const field = el("input");
+    field.type = type;
+    field.value = value || "";
+    field.required = type !== "checkbox";
+    field.style.width = "100%";
+    field.style.boxSizing = "border-box";
+    field.style.padding = "10px";
+    field.style.borderRadius = "6px";
+
+    wrapper.append(label, field);
+    return { wrapper, field };
+  }
+
+  const assetField = makeField("Asset");
+  const networkField = makeField("Network");
+  const addressField = makeField("Deposit Address");
+  const labelField = makeField("Label");
+
+  const activeWrapper = el("div");
+  activeWrapper.style.marginBottom = "14px";
+
+  const activeField = el("input");
+  activeField.type = "checkbox";
+
+  const activeLabel = el("label", " Active — visible to customers");
+  activeLabel.prepend(activeField);
+  activeWrapper.append(activeLabel);
+
+  let editingAddress = null;
+
+  const saveButton = button("Save Changes", async () => {
+    if (!editingAddress) return;
+
+    const asset = assetField.field.value.trim().toUpperCase();
+    const network = networkField.field.value.trim();
+    const address = addressField.field.value.trim();
+    const label = labelField.field.value.trim();
+
+    if (!asset || !network || !address) {
+      alert("Asset, network and deposit address are required.");
+      return;
+    }
+
+    saveButton.disabled = true;
+    saveButton.textContent = "Saving...";
+
+    try {
+      const { data, error } = await sgecoreSupabase
+        .from("deposit_addresses")
+        .update({
+          asset,
+          network,
+          address,
+          label: label || null,
+          is_active: activeField.checked,
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", editingAddress.id)
+        .select("id")
+        .single();
+
+      if (error) throw error;
+      if (!data) throw new Error("No address record was updated.");
+
+      alert("Deposit address updated successfully.");
+
+      clear(content);
+      await renderAddresses();
+
+    } catch (error) {
+      alert("Could not update deposit address: " + error.message);
+      saveButton.disabled = false;
+      saveButton.textContent = "Save Changes";
+    }
+  }, "primary");
+
+  const cancelButton = button("Cancel", () => {
+    editingAddress = null;
+    editor.hidden = true;
+  });
+
+  editor.append(
+    assetField.wrapper,
+    networkField.wrapper,
+    addressField.wrapper,
+    labelField.wrapper,
+    activeWrapper,
+    saveButton,
+    cancelButton
+  );
+
+  content.append(
+    el(
+      "div",
+      "Manage your existing deposit addresses. Changes here control which addresses customers can use.",
+      "notice"
+    ),
+    editor
+  );
+
+  function openEditor(address) {
+    editingAddress = address;
+
+    assetField.field.value = address.asset || "";
+    networkField.field.value = address.network || "";
+    addressField.field.value = address.address || "";
+    labelField.field.value = address.label || "";
+    activeField.checked = address.is_active === true;
+
+    saveButton.disabled = false;
+    saveButton.textContent = "Save Changes";
+
+    editor.hidden = false;
+    heading.textContent = "Edit " + address.asset + " Deposit Address";
+
+    editor.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest"
+    });
+  }
+
+  async function toggleAddress(address) {
+    const nextStatus = !address.is_active;
+    const action = nextStatus ? "activate" : "deactivate";
+
+    if (!confirm(
+      "Are you sure you want to " + action +
+      " this " + address.asset + " deposit address?"
+    )) {
+      return;
+    }
+
+    try {
+      const { data, error } = await sgecoreSupabase
+        .from("deposit_addresses")
+        .update({
+          is_active: nextStatus,
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", address.id)
+        .select("id")
+        .single();
+
+      if (error) throw error;
+      if (!data) throw new Error("No address record was updated.");
+
+      alert(
+        "Deposit address " +
+        (nextStatus ? "activated" : "deactivated") +
+        " successfully."
+      );
+
+      clear(content);
+      await renderAddresses();
+
+    } catch (error) {
+      alert("Could not change address status: " + error.message);
+    }
+  }
+
+  // Deposit address table
+  content.append(
+    table(
+      [
+        "Asset",
+        "Network",
+        "Label",
+        "Address",
+        "Active",
+        "Created",
+        "Updated",
+        "Actions"
+      ],
+      rows,
+      (address) => {
+        const actions = el("div");
+        actions.style.display = "flex";
+        actions.style.flexWrap = "nowrap";
+        actions.style.alignItems = "center";
+        actions.style.whiteSpace = "nowrap";
+        actions.style.gap = "8px";
+
+        actions.append(
+          button("Edit", () => openEditor(address), "primary"),
+          button(
+            address.is_active ? "Deactivate" : "Activate",
+            () => toggleAddress(address)
+          )
+        );
+
+        return tr([
+          address.asset,
+          address.network,
+          address.label,
+          address.address,
+          badge(address.is_active ? "active" : "inactive"),
+          date(address.created_at),
+          date(address.updated_at),
+          actions
+        ]);
       }
+    )
+  );
+
+  // Table alignment and laptop screen layout
+  const addressTableWrap = content.lastElementChild;
+  addressTableWrap.style.width = "100%";
+  addressTableWrap.style.overflowX = "auto";
+
+  const addressTable = addressTableWrap.querySelector("table");
+
+  if (addressTable) {
+    addressTable.style.width = "100%";
+    addressTable.style.minWidth = "1100px";
+    addressTable.style.tableLayout = "auto";
+
+    addressTable.querySelectorAll("th, td").forEach(cell => {
+      cell.style.whiteSpace = "nowrap";
+      cell.style.verticalAlign = "middle";
+    });
+
+    // Wallet address column
+    addressTable.querySelectorAll(
+      "th:nth-child(4), td:nth-child(4)"
+    ).forEach(cell => {
+      cell.style.maxWidth = "260px";
+      cell.style.overflow = "hidden";
+      cell.style.textOverflow = "ellipsis";
+    });
+
+    // Action buttons column
+    addressTable.querySelectorAll(
+      "th:nth-child(8), td:nth-child(8)"
+    ).forEach(cell => {
+      cell.style.minWidth = "175px";
+      cell.style.width = "175px";
+    });
+  }
+}
+
 
       async function renderAudit() {
         const rows = await query("admin_audit_log", "id,admin_id,action,entity_type,entity_id,details,created_at", {

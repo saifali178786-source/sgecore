@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -697,8 +697,20 @@ header.site-header .header-actions [hidden] {
       </div>
 
       <div id="deposit-interface" hidden>
-        <div class="field">
-          <label for="network-select">Deposit network</label>
+
+  <div class="field">
+    <label for="asset-select">Select asset</label>
+    <select id="asset-select" required>
+      <option value="USDT">USDT</option>
+      <option value="BTC">BTC</option>
+      <option value="ETH">ETH</option>
+      <option value="XAUT">XAUT</option>
+      <option value="PAXG">PAXG</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="network-select">Deposit network</label>
           <select id="network-select" required>
             <option value="">Select a network</option>
           </select>
@@ -729,7 +741,7 @@ header.site-header .header-actions [hidden] {
 
         <form id="deposit-form">
           <div class="field">
-            <label for="deposit-amount">Amount sent (USDT)</label>
+            <label for="deposit-amount">Amount sent</label>
             <input
               id="deposit-amount"
               name="amount"
@@ -815,6 +827,7 @@ header.site-header .header-actions [hidden] {
   <script>
     const loadingBox = document.getElementById("address-loading");
     const depositInterface = document.getElementById("deposit-interface");
+    const assetSelect = document.getElementById("asset-select");
     const networkSelect = document.getElementById("network-select");
     const selectedNetwork = document.getElementById("selected-network");
     const depositAddress = document.getElementById("deposit-address");
@@ -861,7 +874,7 @@ if (currentYearElement) {
       hideFeedback(addressFeedback);
 
       if (!selectedAddress) {
-        selectedNetwork.textContent = "USDT";
+        selectedNetwork.textContent = assetSelect.value || "Select asset";
         depositAddress.textContent = "Select a network to view its address.";
         copyAddressButton.disabled = true;
         return;
@@ -885,7 +898,7 @@ if (currentYearElement) {
         option.value = item.id;
         option.textContent = item.label
           ? item.label + " (" + normalizeNetwork(item.network) + ")"
-          : "USDT (" + normalizeNetwork(item.network) + ")";
+          : assetSelect.value + " (" + normalizeNetwork(item.network) + ")";
         networkSelect.appendChild(option);
       });
 
@@ -897,35 +910,55 @@ if (currentYearElement) {
     }
 
     async function loadDepositAddresses() {
-      const { data, error } = await sgecoreSupabase
-        .from("deposit_addresses")
-        .select("id, asset, network, address, label")
-        .eq("asset", "USDT")
-        .eq("is_active", true)
-        .order("network", { ascending: true });
+  const selectedAsset = assetSelect.value;
 
-      if (error) throw error;
+  loadingBox.hidden = false;
+  loadingBox.textContent =
+    "Loading " + selectedAsset + " deposit networks...";
 
-      activeAddresses = (data || []).filter(item =>
-        item.id &&
-        item.network &&
-        typeof item.address === "string" &&
-        item.address.trim() !== ""
-      );
+  networkSelect.disabled = true;
+  activeAddresses = [];
+  renderNetworks();
 
-      loadingBox.hidden = true;
+  const { data, error } = await sgecoreSupabase
+    .from("deposit_addresses")
+    .select("id, asset, network, address, label")
+    .eq("asset", selectedAsset)
+    .eq("is_active", true)
+    .order("network", { ascending: true });
 
-      if (activeAddresses.length === 0) {
-        depositInterface.hidden = true;
-        loadingBox.hidden = false;
-        loadingBox.textContent =
-          "Recharge is temporarily unavailable. Please contact customer support.";
-        return;
-      }
+  if (error) {
+    loadingBox.textContent =
+      "Unable to load deposit networks. Please try again.";
+    throw error;
+  }
 
-      renderNetworks();
-      depositInterface.hidden = false;
-    }
+  activeAddresses = (data || []).filter(item =>
+    item.id &&
+    item.network &&
+    typeof item.address === "string" &&
+    item.address.trim() !== ""
+  );
+
+  depositInterface.hidden = false;
+
+  if (activeAddresses.length === 0) {
+    loadingBox.hidden = false;
+    loadingBox.textContent =
+      "No active deposit networks are currently available for " +
+      selectedAsset +
+      ". Please select another asset or contact customer support.";
+
+    networkSelect.disabled = true;
+    renderNetworks();
+    return;
+  }
+
+  loadingBox.hidden = true;
+  networkSelect.disabled = false;
+
+  renderNetworks();
+}
 
     async function initializePage() {
       if (
@@ -956,6 +989,11 @@ if (currentYearElement) {
     }
 
     networkSelect.addEventListener("change", renderSelectedAddress);
+    assetSelect.addEventListener("change", async function () {
+  networkSelect.value = "";
+  selectedAddress = null;
+  await loadDepositAddresses();
+});
 
     copyAddressButton.addEventListener("click", async function () {
       const address = selectedAddress?.address;
@@ -1011,13 +1049,14 @@ if (currentYearElement) {
 
       try {
         const { data, error } = await sgecoreSupabase.rpc(
-          "submit_sge_crypto_deposit",
-          {
-            p_network: normalizeNetwork(address.network),
-            p_amount: amount,
-            p_transaction_hash: transactionHash
-          }
-        );
+  "submit_sge_crypto_deposit",
+  {
+    p_asset: assetSelect.value,
+    p_network: normalizeNetwork(address.network),
+    p_amount: amount,
+    p_transaction_hash: transactionHash
+  }
+);
 
         if (error) throw error;
 

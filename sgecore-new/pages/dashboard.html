@@ -939,6 +939,54 @@
     height: 36px;
   }
 }
+/* Desktop dashboard header alignment */
+@media (min-width: 601px) {
+  .dashboard-header {
+    justify-content: flex-start !important;
+  }
+
+  .dashboard-header .dashboard-brand {
+    flex: 0 0 auto;
+  }
+
+  .dashboard-header .back-home-link {
+    flex: 0 0 36px;
+  }
+
+  .dashboard-header .header-actions {
+    margin-left: auto !important;
+  }
+}
+/* Remove duplicate Home text on desktop */
+@media (min-width: 601px) {
+  .dashboard-header .header-actions > a.header-link {
+    display: none !important;
+  }
+}
+
+/* Remove outer boxes from dashboard icons */
+.dashboard-header .back-home-link,
+.dashboard-header #refresh-button,
+.dashboard-header .sde-notification-bell {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* Keep icons clean on hover */
+.dashboard-header .back-home-link:hover,
+.dashboard-header #refresh-button:hover,
+.dashboard-header .sde-notification-bell:hover {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+/* Hide Currency label on desktop */
+@media (min-width: 601px) {
+  .dashboard-header .currency-control label {
+    display: none !important;
+  }
+}
 </style>
 </head>
 
