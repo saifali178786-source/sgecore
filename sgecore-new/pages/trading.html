@@ -1241,6 +1241,66 @@ header.site-header .header-actions [hidden] {
 <link rel="icon" type="image/png" href="/assets/images/sde-mining-logo.png">
 <link rel="shortcut icon" type="image/png" href="/assets/images/sde-mining-logo.png">
 <link rel="apple-touch-icon" href="/assets/images/sde-mining-logo.png">
+<style>
+/* =========================================
+   SGE TRADINGVIEW CHART - RESPONSIVE HEIGHT
+========================================= */
+
+.chart-frame {
+    width: 100% !important;
+    height: 75vh !important;
+    min-height: 600px !important;
+    max-height: 1000px !important;
+    overflow: hidden;
+}
+
+.chart-frame #tradingview-chart,
+.chart-frame .tradingview-widget-container,
+.chart-frame .tradingview-widget-container__widget {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* Large desktop screens */
+@media (min-width: 1500px) {
+    .chart-frame {
+        height: 80vh !important;
+        min-height: 750px !important;
+        max-height: 1100px !important;
+    }
+}
+
+/* Laptop and smaller desktop */
+@media (min-width: 951px) and (max-width: 1499px) {
+    .chart-frame {
+        height: 75vh !important;
+        min-height: 600px !important;
+    }
+}
+
+/* Tablets */
+@media (min-width: 651px) and (max-width: 950px) {
+    .chart-frame {
+        height: 70vh !important;
+        min-height: 520px !important;
+    }
+}
+
+/* Mobile screens */
+@media (max-width: 650px) {
+    .chart-frame {
+        height: 65vh !important;
+        min-height: 430px !important;
+        max-height: 750px !important;
+    }
+}
+
+
+
+
+
+
+</style>
 </head>
 
 <body>
@@ -1319,11 +1379,14 @@ header.site-header .header-actions [hidden] {
     </script>
   </div>
 </div>
+<div class="chart-expand-control">
+  <button type="button" id="chart-expand-toggle"
+          aria-label="Drag to resize chart"
+          title="Hold and drag up or down to resize chart"></button>
+</div>
+</article>
 
 
-        </article>
-
-        <article class="panel history-panel">
           <h2 class="panel-heading">
             <span>Trade History</span>
             <span class="chart-tag">YOUR ORDERS</span>
@@ -2714,13 +2777,32 @@ await loadWallet();
         } catch (error) {
           console.error("Trade opening error:", error);
 
-          setMessage(
-            "trade-status",
-            error instanceof Error
-              ? error.message
-              : "Unable to open trade.",
-            "error"
-          );
+
+          const tradeErrorMessage = error instanceof Error
+            ? error.message
+            : "Unable to open trade.";
+
+          if (tradeErrorMessage.toLowerCase().includes("trading is restricted")) {
+            setMessage(
+              "trade-status",
+              "Trading is currently restricted for your account.",
+              "error"
+            );
+
+            const statusElement = $("trade-status");
+            const supportLink = document.createElement("a");
+
+            supportLink.href = "./contact.html";
+            supportLink.textContent = "Contact Customer Support";
+            supportLink.style.display = "inline-block";
+            supportLink.style.marginLeft = "6px";
+            supportLink.style.color = "#f0d58c";
+            supportLink.style.fontWeight = "700";
+
+            statusElement.append(" ", supportLink);
+          } else {
+            setMessage("trade-status", tradeErrorMessage, "error");
+          }
         } finally {
           isSubmitting = false;
 updateMarketTradingAvailability();
@@ -2766,13 +2848,91 @@ updateMarketTradingAvailability();
 <script src="../js/auth-ui.js"></script>
 <script src="../js/main.js"></script>
 
-<!-- Precious metal image attribution -->
-<div class="metal-image-credit">
-  <a href="https://www.bullionvault.com/gold-guide/gold-bar-images"
-     target="_blank" rel="noopener noreferrer">
-    Precious metal image credits: BullionVault (CC BY 4.0)
-  </a>
-</div>
+<style>
+/* SDE CHART VERTICAL RESIZE HANDLE */
+.chart-expand-control {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 22px;
+    padding: 2px 0;
+}
 
+#chart-expand-toggle {
+    width: 34px;
+    height: 5px;
+    min-height: 5px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: #d9b45d;
+    cursor: ns-resize;
+    touch-action: none;
+}
+
+#chart-expand-toggle:hover,
+#chart-expand-toggle:active {
+    background: #f4d995;
+    width: 44px;
+}
+
+.chart-frame.chart-resizing {
+    transition: none !important;
+}
+</style>
+
+<script>
+/* SDE CHART VERTICAL RESIZE FUNCTION */
+(function () {
+    const handle = document.getElementById("chart-expand-toggle");
+    const frame = document.querySelector(".chart-frame");
+
+    if (!handle || !frame) return;
+
+    let startY = 0;
+    let startHeight = 0;
+    let activePointer = null;
+
+    handle.addEventListener("pointerdown", function (event) {
+        event.preventDefault();
+
+        activePointer = event.pointerId;
+        startY = event.clientY;
+        startHeight = frame.getBoundingClientRect().height;
+
+        frame.classList.add("chart-resizing");
+        handle.setPointerCapture(event.pointerId);
+    });
+
+    handle.addEventListener("pointermove", function (event) {
+        if (activePointer !== event.pointerId) return;
+
+        const movement = event.clientY - startY;
+        const minHeight = window.innerWidth <= 650 ? 260 : 320;
+        const maxHeight = Math.max(minHeight + 100, window.innerHeight - 60);
+
+        const newHeight = Math.min(
+            maxHeight,
+            Math.max(minHeight, startHeight + movement)
+        );
+
+        frame.style.setProperty("height", newHeight + "px", "important");
+        frame.style.setProperty("min-height", minHeight + "px", "important");
+        frame.style.setProperty("max-height", maxHeight + "px", "important");
+
+        window.dispatchEvent(new Event("resize"));
+    });
+
+    function stopResize(event) {
+        if (activePointer !== event.pointerId) return;
+
+        activePointer = null;
+        frame.classList.remove("chart-resizing");
+    }
+
+    handle.addEventListener("pointerup", stopResize);
+    handle.addEventListener("pointercancel", stopResize);
+})();
+</script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-﻿
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1069,12 +1069,13 @@ if (row.document_back_path) {
 
       async function showCustomer(profile) {
         try {
-          const [wallets, transactions, investments, deposits, withdrawals] = await Promise.all([
+          const [wallets, transactions, investments, deposits, withdrawals, restrictionRows] = await Promise.all([
             query("wallets", "id,user_id,wallet_type,currency,balance,created_at,updated_at", { eq: ["user_id", profile.id], limit: 100 }),
             query("wallet_transactions", "id,transaction_type,amount,currency,status,description,reference_id,created_at", { eq: ["user_id", profile.id], order: "created_at", limit: 100 }),
             query("investments", "id,plan_id,principal,currency,status,created_at", { eq: ["user_id", profile.id], order: "created_at", limit: 100 }),
             query("deposit_requests", "id,method,currency,network,amount,status,created_at", { eq: ["user_id", profile.id], order: "created_at", limit: 100 }),
-            query("withdrawal_requests", "id,currency,network,amount,fee,status,created_at", { eq: ["user_id", profile.id], order: "created_at", limit: 100 })
+            query("withdrawal_requests", "id,currency,network,amount,fee,status,created_at", { eq: ["user_id", profile.id], order: "created_at", limit: 100 }),
+            query("user_trading_restrictions", "user_id,is_restricted,reason,updated_by,updated_at", { eq: ["user_id", profile.id], limit: 1 })
           ]);
 
           clear(content);
@@ -1096,6 +1097,83 @@ if (row.document_back_path) {
             loadPage("manualcredit", profile.id);
           }, "primary"));
           content.append(details);
+
+          // Trading access controls for this customer
+          const restriction = restrictionRows[0] || null;
+          const isRestricted = restriction?.is_restricted === true;
+
+          const tradingAccess = el("div", undefined, "card");
+          tradingAccess.append(el("h2", "Trading Access"));
+
+          tradingAccess.append(fieldLabel(
+            "Trading status",
+            isRestricted ? "Trading Restricted" : "Trading Allowed"
+          ));
+
+          if (isRestricted) {
+            tradingAccess.append(fieldLabel(
+              "Restriction reason",
+              restriction.reason || "No reason provided"
+            ));
+            tradingAccess.append(fieldLabel(
+              "Last updated",
+              date(restriction.updated_at)
+            ));
+          }
+
+          const reasonLabel = el("label", "Restriction reason (optional)");
+          const reasonInput = el("textarea");
+          reasonInput.maxLength = 1000;
+          reasonInput.rows = 3;
+          reasonInput.placeholder = "Enter the reason for restricting trading...";
+          reasonInput.value = isRestricted ? (restriction.reason || "") : "";
+
+          tradingAccess.append(reasonLabel, reasonInput);
+
+          const tradingButton = button(
+            isRestricted ? "Restore Trading" : "Restrict Trading",
+            async () => {
+              const nextRestricted = !isRestricted;
+
+              const confirmation = nextRestricted
+                ? "Restrict this customer's ability to open new trades? Existing trades will continue normally."
+                : "Restore this customer's ability to open new trades?";
+
+              if (!window.confirm(confirmation)) return;
+
+              try {
+                tradingButton.disabled = true;
+
+                const { error } = await sgecoreSupabase.rpc(
+                  "set_user_trading_restriction",
+                  {
+                    p_user_id: profile.id,
+                    p_is_restricted: nextRestricted,
+                    p_reason: nextRestricted ? reasonInput.value.trim() : null
+                  }
+                );
+
+                if (error) throw error;
+
+                message(
+                  "globalMessage",
+                  nextRestricted
+                    ? "Trading has been restricted for this customer."
+                    : "Trading access has been restored for this customer.",
+                  "success"
+                );
+
+                await showCustomer(profile);
+              } catch (error) {
+                tradingButton.disabled = false;
+                message("globalMessage", error.message || "Unable to update trading access.", "error");
+              }
+            },
+            isRestricted ? "primary" : "danger"
+          );
+
+          tradingAccess.append(tradingButton);
+          content.append(tradingAccess);
 
           const sections = [
             ["Wallets", ["Type", "Currency", "Balance"], wallets, (w) => tr([w.wallet_type, w.currency, money(w.balance, w.currency)])],
