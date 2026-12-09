@@ -4586,7 +4586,277 @@ async function loadAutoReplies() {
     loadPage("support");
   });
 
-  toolbar.append(filter, labelFilter);
+  // INBOX SEARCH
+const searchInput = el("input");
+searchInput.type = "search";
+searchInput.placeholder = "Search UID, Member ID, name or email...";
+searchInput.value = state.ticketSearch || "";
+searchInput.style.cssText =
+  "min-width:230px;max-width:330px;padding:10px 12px;";
+
+const searchButton = button("Search", () => {
+  state.ticketSearch = searchInput.value.trim();
+  loadPage("support");
+}, "primary");
+
+searchInput.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    state.ticketSearch = searchInput.value.trim();
+    loadPage("support");
+  }
+});
+
+// NEW CONVERSATION BUTTON
+const newConversationButton = button("+ New Conversation", async () => {
+  const existing = content.querySelector("#adminNewSupportConversation");
+
+  if (existing) {
+    existing.hidden = !existing.hidden;
+    return;
+  }
+
+  const panel = el("div", undefined, "card");
+  panel.id = "adminNewSupportConversation";
+  panel.style.cssText =
+    "margin:16px 0;padding:20px;border:1px solid rgba(217,180,93,.3);";
+
+  panel.append(el("h2", "Start a New Customer Conversation"));
+
+  panel.append(el(
+    "p",
+    "Search for a registered customer, select their account, and send the first message.",
+    "muted"
+  ));
+
+  const customerSearch = el("input");
+  customerSearch.type = "search";
+  customerSearch.placeholder = "Find customer by UID, Member ID, name or email...";
+  customerSearch.style.cssText = "width:100%;margin-bottom:9px;";
+
+  const findCustomerButton = button("Find Customer", null, "primary");
+
+  const customerSelect = el("select");
+  customerSelect.style.cssText = "width:100%;margin-bottom:14px;";
+  customerSelect.append(el("option", "Search for a customer first"));
+
+  const subjectInput = el("input");
+  subjectInput.type = "text";
+  subjectInput.maxLength = 150;
+  subjectInput.placeholder = "Conversation subject";
+  subjectInput.style.cssText = "width:100%;margin:10px 0;";
+
+  const firstMessage = el("textarea");
+  firstMessage.rows = 5;
+  firstMessage.maxLength = 5000;
+  firstMessage.placeholder = "Write the first message...";
+  firstMessage.style.cssText = "width:100%;margin:8px 0;";
+
+  const formStatus = el("div", "", "muted small");
+  formStatus.style.margin = "8px 0";
+
+  const createButton = button("Create Conversation & Send Message", async () => {
+    const customerId = customerSelect.value;
+    const subject = subjectInput.value.trim();
+    const messageText = firstMessage.value.trim();
+
+    const selectedCustomer = customerResults.find(p => p.id === customerId);
+
+    if (!selectedCustomer) {
+      formStatus.textContent = "Please find and select a customer first.";
+      return;
+    }
+
+    if (!subject || !messageText) {
+      formStatus.textContent = "Subject and first message are required.";
+      return;
+    }
+
+    createButton.disabled = true;
+    formStatus.textContent = "Creating conversation...";
+
+    try {
+      const { data: createdTicket, error: ticketError } =
+        await sgecoreSupabase
+          .from("support_tickets")
+          .insert({
+            user_id: selectedCustomer.id,
+            subject,
+            status: "open",
+            category: "General",
+            priority: "normal",
+            assigned_admin: state.user.id
+          })
+          .select("*")
+          .single();
+
+      if (ticketError) throw ticketError;
+
+      const { error: messageError } = await sgecoreSupabase
+        .from("support_messages")
+        .insert({
+          ticket_id: createdTicket.id,
+          sender_id: state.user.id,
+          sender_role: "admin",
+          message: messageText,
+          attachment_path: null
+        });
+
+      if (messageError) {
+        throw new Error(
+          "The conversation was created, but the first message could not be sent: " +
+          messageError.message
+        );
+      }
+
+      await showTicket(createdTicket, selectedCustomer, true);
+
+    } catch (error) {
+      formStatus.textContent = error.message;
+      createButton.disabled = false;
+    }
+  }, "primary");
+
+  const cancelButton = button("Cancel", () => panel.remove());
+
+  let customerResults = [];
+
+  async function findCustomers() {
+    const term = customerSearch.value.trim();
+
+    if (!term) {
+      formStatus.textContent = "Enter a customer UID, Member ID, name or email.";
+      return;
+    }
+
+    findCustomerButton.disabled = true;
+    formStatus.textContent = "Searching registered customers...";
+    customerSelect.replaceChildren();
+    customerResults = [];
+
+    try {
+      const requests = [];
+
+      // Exact User ID search
+      if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(term)) {
+        requests.push(
+          sgecoreSupabase
+            .from("profiles")
+            .select("id,member_id,full_name,email")
+            .eq("id", term)
+            .limit(10)
+        );
+      }
+
+      // Exact Member ID search
+      if (/^\d+$/.test(term)) {
+        requests.push(
+          sgecoreSupabase
+            .from("profiles")
+            .select("id,member_id,full_name,email")
+            .eq("member_id", term)
+            .limit(10)
+        );
+      }
+
+      // Name and email searches
+      requests.push(
+        sgecoreSupabase
+          .from("profiles")
+          .select("id,member_id,full_name,email")
+          .ilike("full_name", "%" + term + "%")
+          .limit(50)
+      );
+
+      requests.push(
+        sgecoreSupabase
+          .from("profiles")
+          .select("id,member_id,full_name,email")
+          .ilike("email", "%" + term + "%")
+          .limit(50)
+      );
+
+      const results = await Promise.all(requests);
+      const uniqueCustomers = new Map();
+
+      results.forEach(result => {
+        if (result.error) throw result.error;
+
+        (result.data || []).forEach(customer => {
+          uniqueCustomers.set(customer.id, customer);
+        });
+      });
+
+      customerResults = Array.from(uniqueCustomers.values());
+
+      if (!customerResults.length) {
+        customerSelect.append(el("option", "No matching customer found"));
+        formStatus.textContent = "No registered customer matched that search.";
+        return;
+      }
+
+      customerSelect.replaceChildren();
+
+      const placeholder = el("option", "Select customer");
+      placeholder.value = "";
+      customerSelect.append(placeholder);
+
+      customerResults.forEach(customer => {
+        const label = [
+          customer.member_id ? "Member #" + customer.member_id : null,
+          customer.full_name || "Customer",
+          customer.email || "",
+          shortId(customer.id)
+        ].filter(Boolean).join(" | ");
+
+        const option = el("option", label);
+        option.value = customer.id;
+        customerSelect.append(option);
+      });
+
+      customerSelect.selectedIndex = 0;
+      formStatus.textContent =
+        customerResults.length + " matching customer(s) found.";
+
+    } catch (error) {
+      formStatus.textContent = "Customer search failed: " + error.message;
+    } finally {
+      findCustomerButton.disabled = false;
+    }
+  }
+
+  findCustomerButton.addEventListener("click", findCustomers);
+
+  customerSearch.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      findCustomers();
+    }
+  });
+
+  panel.append(
+    customerSearch,
+    findCustomerButton,
+    customerSelect,
+    el("label", "Conversation subject"),
+    subjectInput,
+    el("label", "First message"),
+    firstMessage,
+    createButton,
+    cancelButton,
+    formStatus
+  );
+
+  content.insertBefore(panel, toolbar.nextSibling);
+});
+
+toolbar.append(
+  filter,
+  labelFilter,
+  searchInput,
+  searchButton,
+  newConversationButton
+);
+content.append(toolbar);
   content.append(toolbar);
 
   // APPLY BOTH FILTERS
@@ -4601,7 +4871,22 @@ async function loadAutoReplies() {
       (state.ticketLabelFilter || "all") === "all" ||
       assignedLabels.some(label => label.id === state.ticketLabelFilter);
 
-    return statusMatches && labelMatches;
+    const searchTerm = String(state.ticketSearch || "").trim().toLowerCase();
+const customer = profileById.get(ticket.user_id) || {};
+
+const searchMatches =
+  !searchTerm ||
+  [
+    ticket.user_id,
+    customer.member_id,
+    customer.full_name,
+    customer.email,
+    ticket.subject
+  ].some(value =>
+    String(value || "").toLowerCase().includes(searchTerm)
+  );
+
+return statusMatches && labelMatches && searchMatches;
   });
 
   // COUNT UNREAD CUSTOMER MESSAGES FOR EACH TICKET
@@ -4934,6 +5219,177 @@ async function renderTicketLabels(ticket) {
 }
 
       async function showTicket(ticket, profile = null, subscribe = true) {
+        // PRIVATE ADMIN-ONLY CUSTOMER NOTES
+async function renderPrivateCustomerNotes(ticket) {
+  const panel = el("div", undefined, "card");
+  panel.style.cssText = "margin-top:16px;padding:18px;";
+
+  panel.append(el("h2", "Private Customer Notes"));
+
+  panel.append(el(
+    "p",
+    "These notes are visible only to SDE administrators. Customers cannot see them.",
+    "muted"
+  ));
+
+  const noteInput = el("textarea");
+  noteInput.rows = 3;
+  noteInput.maxLength = 5000;
+  noteInput.placeholder = "Write a private note about this customer...";
+  noteInput.style.cssText = "width:100%;margin:10px 0;";
+
+  const noteStatus = el("div", "", "muted small");
+  noteStatus.style.margin = "8px 0";
+
+  const notesList = el("div");
+  notesList.style.cssText = "display:grid;gap:10px;margin-top:14px;";
+
+  let editingNoteId = null;
+
+  const saveNoteButton = button("Add Private Note", async () => {
+    const noteText = noteInput.value.trim();
+
+    if (!noteText) {
+      noteStatus.textContent = "Please write a note first.";
+      return;
+    }
+
+    saveNoteButton.disabled = true;
+    noteStatus.textContent = editingNoteId
+      ? "Updating note..."
+      : "Saving note...";
+
+    try {
+      let result;
+
+      if (editingNoteId) {
+        result = await sgecoreSupabase
+          .from("support_customer_private_notes")
+          .update({
+            note: noteText,
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", editingNoteId);
+      } else {
+        result = await sgecoreSupabase
+          .from("support_customer_private_notes")
+          .insert({
+            user_id: ticket.user_id,
+            admin_id: state.user.id,
+            note: noteText
+          });
+      }
+
+      if (result.error) throw result.error;
+
+      editingNoteId = null;
+      noteInput.value = "";
+      saveNoteButton.textContent = "Add Private Note";
+      noteStatus.textContent = "Private note saved successfully.";
+
+      await loadPrivateNotes();
+
+    } catch (error) {
+      noteStatus.textContent = "Could not save note: " + error.message;
+    } finally {
+      saveNoteButton.disabled = false;
+    }
+  }, "primary");
+
+  async function loadPrivateNotes() {
+    notesList.replaceChildren();
+    notesList.append(el("div", "Loading private notes...", "muted small"));
+
+    const { data, error } = await sgecoreSupabase
+      .from("support_customer_private_notes")
+      .select("id,user_id,admin_id,note,created_at,updated_at")
+      .eq("user_id", ticket.user_id)
+      .order("created_at", { ascending: false });
+
+    notesList.replaceChildren();
+
+    if (error) {
+      notesList.append(el(
+        "div",
+        "Could not load private notes: " + error.message,
+        "message error"
+      ));
+      return;
+    }
+
+    if (!data || !data.length) {
+      notesList.append(el(
+        "div",
+        "No private notes have been added for this customer.",
+        "muted small"
+      ));
+      return;
+    }
+
+    data.forEach(note => {
+      const item = el("div");
+      item.style.cssText =
+        "background:#091626;border:1px solid rgba(217,180,93,.2);border-radius:9px;padding:13px;";
+
+      const noteText = el("div", note.note);
+      noteText.style.cssText =
+        "white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;color:#e8edf5;";
+
+      const noteDate = el(
+        "div",
+        "Created: " + date(note.created_at) +
+        (note.updated_at !== note.created_at ? " | Updated: " + date(note.updated_at) : ""),
+        "muted small"
+      );
+      noteDate.style.marginTop = "8px";
+
+      const actions = el("div");
+      actions.style.cssText =
+        "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;";
+
+      actions.append(button("Edit", () => {
+        editingNoteId = note.id;
+        noteInput.value = note.note;
+        saveNoteButton.textContent = "Update Private Note";
+        noteStatus.textContent = "Editing existing private note.";
+        noteInput.focus();
+      }));
+
+      actions.append(button("Delete", async () => {
+        if (!confirm("Delete this private customer note?")) return;
+
+        const { error: deleteError } = await sgecoreSupabase
+          .from("support_customer_private_notes")
+          .delete()
+          .eq("id", note.id);
+
+        if (deleteError) {
+          noteStatus.textContent =
+            "Could not delete note: " + deleteError.message;
+          return;
+        }
+
+        if (editingNoteId === note.id) {
+          editingNoteId = null;
+          noteInput.value = "";
+          saveNoteButton.textContent = "Add Private Note";
+        }
+
+        noteStatus.textContent = "Private note deleted.";
+        await loadPrivateNotes();
+      }));
+
+      item.append(noteText, noteDate, actions);
+      notesList.append(item);
+    });
+  }
+
+  panel.append(noteInput, saveNoteButton, noteStatus, notesList);
+
+  await loadPrivateNotes();
+
+  return panel;
+}
         try {
           if (!profile) {
             const rows = await query("profiles", "id,member_id,full_name,email", { eq: ["id", ticket.user_id], limit: 1 });
@@ -4970,6 +5426,9 @@ async function renderTicketLabels(ticket) {
             // Customer labels panel
           const customerLabelsPanel = await renderTicketLabels(ticket);
           box.append(customerLabelsPanel);
+          // PRIVATE ADMIN-ONLY CUSTOMER NOTES
+const privateNotesPanel = await renderPrivateCustomerNotes(ticket);
+box.append(privateNotesPanel);
           const statusRow = el("div", undefined, "toolbar");
           const statusSelect = el("select");
           ["open","pending","closed","resolved"].forEach(v => { const o=el("option",v); o.value=v; statusSelect.append(o); });
@@ -5578,7 +6037,7 @@ async function renderAddresses() {
           (a) => tr([
             date(a.created_at), shortId(a.admin_id), a.action,
             a.entity_type, shortId(a.entity_id),
-            a.details ? JSON.stringify(a.details) : "ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â"
+            a.details ? JSON.stringify(a.details) : "\u2014"
           ])
         ));
       }
