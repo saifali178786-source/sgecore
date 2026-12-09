@@ -402,17 +402,17 @@
   <section class="stats">
     <div class="stat-card">
       <div class="stat-label">Assigned Customers</div>
-      <div class="stat-value" id="customerCount">â€”</div>
+      <div class="stat-value" id="customerCount">—</div>
     </div>
 
     <div class="stat-card">
       <div class="stat-label">Configured Trade Controls</div>
-      <div class="stat-value" id="configuredCount">â€”</div>
+      <div class="stat-value" id="configuredCount">—</div>
     </div>
 
     <div class="stat-card">
       <div class="stat-label">Team Trading Status</div>
-      <div class="stat-value" id="teamTradingStatus">â€”</div>
+      <div class="stat-value" id="teamTradingStatus">—</div>
     </div>
   </section>
 
@@ -442,7 +442,7 @@
 </main>
 
 <footer>
-  Â© 2026 SDE Core. All rights reserved.
+  © 2026 SDE Core. All rights reserved.
 </footer>
 
 <div class="modal-backdrop" id="editModal">
@@ -451,7 +451,7 @@
     <div class="muted small" id="modalCustomer"></div>
 
     <div class="field">
-      <label for="winPercentage">Win Percentage (0â€“100)</label>
+      <label for="winPercentage">Win Percentage (0–100)</label>
       <input
         id="winPercentage"
         type="number"
@@ -520,11 +520,11 @@
   }
 
   function formatDate(value) {
-    if (!value) return "â€”";
+    if (!value) return "—";
 
     const date = new Date(value);
 
-    if (Number.isNaN(date.getTime())) return "â€”";
+    if (Number.isNaN(date.getTime())) return "—";
 
     return date.toLocaleString();
   }
@@ -719,10 +719,10 @@
     const rows = filtered.map((customer) => {
       const control = controlFor(customer.id);
 
-      let percentage = "â€”";
+      let percentage = "—";
       let statusText = "Not configured";
       let statusClass = "unconfigured";
-      let updated = "â€”";
+      let updated = "—";
 
       if (control) {
         percentage =
@@ -737,7 +737,7 @@
         <tr>
           <td>
             <div class="member-id">
-              ${escapeHTML(customer.member_id ?? "â€”")}
+              ${escapeHTML(customer.member_id ?? "—")}
             </div>
           </td>
           <td>
@@ -803,8 +803,8 @@
 
     $("modalCustomer").textContent =
       (customer.full_name || "Customer") +
-      " Â· Member ID: " +
-      (customer.member_id ?? "â€”");
+      " · Member ID: " +
+      (customer.member_id ?? "—");
 
     $("winPercentage").value =
       control ? control.win_percentage : "50";
