@@ -383,23 +383,24 @@
     </header>
 
     <div class="layout">
-      <aside id="navigation">
-        <button class="nav-button active" data-page="overview">Overview</button>
-        <button class="nav-button" data-page="customers">Customers</button>
-        <button class="nav-button" data-page="wallets">Wallets</button>
-        <button class="nav-button" data-page="transactions">Transactions</button>
-        <button class="nav-button" data-page="deposits">Deposits</button>
-        <button class="nav-button" data-page="manualcredit">Manual USDT Credit</button>
-        <button class="nav-button" data-page="withdrawals">Withdrawals</button>
-        <button class="nav-button" data-page="investments">Investments</button>
-        <button class="nav-button" data-page="plans">Investment plans</button>
-        <button class="nav-button" data-page="support">Support</button>
-        <button class="nav-button" data-page="customerlabels">Customer Labels</button>
-        <button class="nav-button" data-page="kyc">KYC Verification</button>
-        <button class="nav-button" data-page="teamtrade">Team Trade Control</button>
-        <button class="nav-button" data-page="teammanagement">Team Management</button>
-        <button class="nav-button" data-page="addresses">Deposit addresses</button>
-        <button class="nav-button" data-page="audit">Audit log</button>
+            <aside id="navigation">
+        <button class="nav-button active" data-page="overview">Dashboard</button>
+        <button class="nav-button" data-page="customers">Customer Accounts</button>
+        <button class="nav-button" data-page="wallets">Wallet Management</button>
+        <button class="nav-button" data-page="transactions">Transaction History</button>
+        <button class="nav-button" data-page="tradeshistory">Trades History</button>
+        <button class="nav-button" data-page="deposits">Deposit Requests</button>
+        <button class="nav-button" data-page="manualcredit">Manual Wallet Credit</button>
+        <button class="nav-button" data-page="withdrawals">Withdrawal Requests</button>
+        <button class="nav-button" data-page="investments">Customer Investments</button>
+        <button class="nav-button" data-page="plans">Investment Plans</button>
+        <button class="nav-button" data-page="support">Customer Support</button>
+        <button class="nav-button" data-page="customerlabels">Customer Segments</button>
+        <button class="nav-button" data-page="kyc">KYC Review</button>
+        <button class="nav-button" data-page="teamtrade">Trading Controls</button>
+        <button class="nav-button" data-page="teammanagement">Team &amp; Roles</button>
+        <button class="nav-button" data-page="addresses">Deposit Addresses</button>
+        <button class="nav-button" data-page="audit">Admin Activity Log</button>
       </aside>
 
       <main>
@@ -434,28 +435,28 @@
   supportLabelFilter: "all"
 };
 
-      const pageInfo = {
-        overview: ["Overview", "Your platform at a glance."],
-        customers: ["Customers", "Search customer profiles and inspect account details."],
-        wallets: ["Wallets", "Inspect customer wallet balances."],
-        transactions: ["Transactions", "Review recorded wallet transactions."],
-        deposits: ["Deposits", "Review pending deposit requests."],
-        manualcredit: ["Manual USDT Credit", "Credit a customer's USDT wallet after verifying payment."],
-        withdrawals: ["Withdrawals", "Inspect withdrawal requests. Processing is disabled."],
-        investments: ["Investments", "Review customer investments."],
-        plans: ["Investment plans", "View active and inactive investment plans."],
-        support: ["Support", "Review tickets and their messages."],
-        customerlabels: ["Customer Labels", "Create private labels and organize customer accounts."],
-        kyc: ["KYC Verification", "Review customer identity verification submissions."],
-        teamtrade: ["Team Trade Control", "Manage trading settings for authorized internal team accounts."],
+            const pageInfo = {
+        overview: ["Dashboard", "Your platform at a glance."],
+        customers: ["Customer Accounts", "Search customer profiles and inspect account details."],
+        wallets: ["Wallet Management", "Inspect customer wallet balances."],
+        transactions: ["Transaction History", "Review recorded wallet transactions."],
+        tradeshistory: ["Trades History", "Search customers and review their trading records."],
+        deposits: ["Deposit Requests", "Review pending deposit requests."],
+        manualcredit: ["Manual Wallet Credit", "Credit a customer's USDT wallet after verifying payment."],
+        withdrawals: ["Withdrawal Requests", "Review and manage customer withdrawal requests"],
+        investments: ["Customer Investments", "Review customer investments."],
+        plans: ["Investment Plans", "View active and inactive investment plans."],
+        support: ["Customer Support", "Review tickets and their messages."],
+        customerlabels: ["Customer Segments", "Create private labels and organize customer accounts."],
+        kyc: ["KYC Review", "Review customer identity verification submissions."],
+        teamtrade: ["Trading Controls", "Manage trading settings for authorized internal team accounts."],
         teammanagement: [
-  "Team Management",
-  "Create teams, assign team leaders and organize customers."
-],
-        addresses: ["Deposit addresses", "Inspect configured deposit addresses."],
-        audit: ["Audit log", "Review recorded administrative activity."]
+          "Team & Roles",
+          "Create teams, assign team leaders and organize customers."
+        ],
+        addresses: ["Deposit Addresses", "Inspect configured deposit addresses."],
+        audit: ["Admin Activity Log", "Review recorded administrative activity."]
       };
-
       function el(tag, text, className) {
         const node = document.createElement(tag);
         if (text !== undefined && text !== null) node.textContent = String(text);
@@ -567,7 +568,7 @@ function memberIdFor(userId, memberMap) {
         return wrap;
       }
 
-      function tr(cells) {
+            function tr(cells) {
         const row = el("tr");
         cells.forEach((cell) => {
           const td = el("td");
@@ -679,11 +680,12 @@ function memberIdFor(userId, memberMap) {
 
         try {
           clear(content);
-          switch (page) {
+                    switch (page) {
             case "overview": await renderOverview(); break;
             case "customers": await renderCustomers(); break;
             case "wallets": await renderWallets(); break;
             case "transactions": await renderTransactions(); break;
+            case "tradeshistory": await renderTradesHistory(); break;
             case "deposits": await renderDeposits(); break;
             case "manualcredit": await renderManualCredit(); break;
             case "withdrawals": await renderWithdrawals(); break;
@@ -1903,7 +1905,254 @@ async function renderTransactions() {
 }
 
 
-      
+      async function renderTradesHistory() {
+        const box = el("div", undefined, "card");
+
+        box.append(el("h2", "Search Customer Trades"));
+        box.append(el(
+          "p",
+          "Search by Member ID, customer name or email to view recorded trading activity.",
+          "muted"
+        ));
+
+        const profiles = await query(
+          "profiles",
+          "id,member_id,full_name,email",
+          {
+            order: "created_at",
+            limit: 1000
+          }
+        );
+
+        const search = el("input");
+        search.type = "search";
+        search.placeholder = "Enter Member ID, customer name or email";
+        search.autocomplete = "off";
+
+        const customerSelect = el("select");
+        customerSelect.append(el("option", "Search for a customer first."));
+        customerSelect.disabled = true;
+
+        const status = el("div", undefined, "message");
+        const resultsBox = el("div", undefined, "card");
+
+        resultsBox.append(
+          el("h2", "Trading Records"),
+          el("div", "Search for and select a customer to view their trades.", "empty")
+        );
+
+        function updateTradeCustomerResults() {
+          const term = search.value.trim().toLowerCase();
+
+          customerSelect.replaceChildren();
+
+          const placeholder = el("option", "Select a customer");
+          placeholder.value = "";
+          customerSelect.append(placeholder);
+
+          if (!term) {
+            customerSelect.disabled = true;
+            return;
+          }
+
+          const matches = profiles.filter(profile =>
+            [
+              profile.member_id,
+              profile.full_name,
+              profile.email,
+              profile.id
+            ].some(value =>
+              String(value ?? "").toLowerCase().includes(term)
+            )
+          ).slice(0, 100);
+
+          matches.forEach(profile => {
+            const label =
+              (profile.member_id || "No Member ID") +
+              " | " +
+              (profile.full_name || "Name unavailable") +
+              " | " +
+              (profile.email || "Email unavailable");
+
+            const option = el("option", label);
+            option.value = profile.id;
+            customerSelect.append(option);
+          });
+
+          customerSelect.disabled = matches.length === 0;
+
+          if (!matches.length) {
+            status.textContent = "No matching customer found.";
+            status.className = "message error";
+          } else {
+            status.textContent = matches.length +
+              " matching customer(s) found. Select one to load trades.";
+            status.className = "message";
+          }
+        }
+
+        async function loadCustomerTrades() {
+          const profile = profiles.find(
+            item => item.id === customerSelect.value
+          );
+
+          if (!profile) {
+            status.textContent = "Please search for and select a customer.";
+            status.className = "message error";
+            return;
+          }
+
+          status.textContent = "Loading trading records...";
+          status.className = "message";
+
+          resultsBox.replaceChildren(
+            el("h2", "Trading Records"),
+            el("div", "Loading trades...", "loading")
+          );
+
+          try {
+            const trades = await query(
+              "trading_orders",
+              "id,user_id,asset_symbol,side,order_type,stake_amount,entry_price,exit_price,profit_loss,status,opened_at,closed_at,created_at,duration_seconds,expires_at",
+              {
+                eq: ["user_id", profile.id],
+                order: "created_at",
+                limit: 1000
+              }
+            );
+
+            function tradeNumber(value) {
+              if (value === null || value === undefined || value === "") {
+                return "-";
+              }
+
+              const number = Number(value);
+
+              return Number.isFinite(number)
+                ? number.toLocaleString(undefined, {
+                    maximumFractionDigits: 8
+                  })
+                : "-";
+            }
+
+            const resultTable = table(
+              [
+                "Date",
+                "Asset",
+                "Side",
+                "Order Type",
+                "Stake Amount",
+                "Entry Price",
+                "Exit Price",
+                "Profit / Loss",
+                "Status",
+                "Closed At"
+              ],
+              trades,
+              trade => tr([
+                date(trade.opened_at || trade.created_at),
+                trade.asset_symbol || "-",
+                trade.side || "-",
+                trade.order_type || "-",
+                tradeNumber(trade.stake_amount),
+                tradeNumber(trade.entry_price),
+                tradeNumber(trade.exit_price),
+                tradeNumber(trade.profit_loss),
+                badge(trade.status),
+                trade.closed_at ? date(trade.closed_at) : "Not closed"
+              ])
+            );
+
+            const customerInfo = el(
+              "p",
+              (profile.member_id || "Member ID unavailable") +
+              " | " +
+              (profile.full_name || profile.email || "Customer"),
+              "muted small"
+            );
+
+            const countInfo = el(
+              "p",
+              "Total trading records returned: " + trades.length,
+              "muted small"
+            );
+
+            resultsBox.replaceChildren(
+              el("h2", "Trading Records"),
+              customerInfo,
+              countInfo,
+              resultTable
+            );
+
+            if (trades.length === 1000) {
+              resultsBox.append(el(
+                "p",
+                "The 1,000-record display limit has been reached. Older records may not be included.",
+                "muted small"
+              ));
+            }
+
+            status.textContent = "Customer trading history loaded.";
+            status.className = "message success";
+
+          } catch (error) {
+            resultsBox.replaceChildren(
+              el("h2", "Trading Records"),
+              el("p", error.message || "Unable to load trading records.", "error")
+            );
+
+            status.textContent = "Unable to load customer trades.";
+            status.className = "message error";
+          }
+        }
+
+        const loadButton = button(
+          "View Trades",
+          loadCustomerTrades,
+          "primary"
+        );
+
+        const clearButton = button("Clear Search", () => {
+          search.value = "";
+          updateTradeCustomerResults();
+          status.textContent = "";
+          resultsBox.replaceChildren(
+            el("h2", "Trading Records"),
+            el("div", "Search for and select a customer to view their trades.", "empty")
+          );
+        });
+
+        search.addEventListener("input", updateTradeCustomerResults);
+
+        search.addEventListener("keydown", event => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+
+            if (customerSelect.options.length === 2) {
+              customerSelect.selectedIndex = 1;
+              loadCustomerTrades();
+            }
+          }
+        });
+
+        customerSelect.addEventListener("change", () => {
+          status.textContent = customerSelect.value
+            ? "Customer selected. Click View Trades."
+            : "";
+        });
+
+        box.append(
+          el("label", "Search Customer"),
+          search,
+          el("label", "Matching Customers"),
+          customerSelect,
+          loadButton,
+          clearButton,
+          status
+        );
+
+        content.append(box, resultsBox);
+      }      
 async function renderDeposits() {
   const toolbar = el("div", undefined, "toolbar");
   const filter = el("select");
@@ -2215,28 +2464,288 @@ async function reviewWithdrawal(withdrawal, decision) {
   }
 }
 
+      
       async function renderInvestments() {
-        const rows = await query("investments", "id,user_id,plan_id,wallet_id,principal,currency,status,created_at", {
-          order: "created_at", limit: 500
+        const rows = await query(
+          "mining_subscriptions",
+          "id,user_id,plan_id,currency,principal,daily_rate_snapshot,duration_days_snapshot,expected_profit,started_at,matures_at,status,created_at",
+          { order: "created_at", ascending: false, limit: 1000 }
+        );
+
+        const planRows = await query(
+          "mining_plans",
+          "id,name,location",
+          { limit: 500 }
+        );
+
+        const userIds = [...new Set(rows.map((item) => item.user_id).filter(Boolean))];
+
+        let profiles = [];
+
+        if (userIds.length) {
+          try {
+            profiles = await query(
+              "profiles",
+              "id,member_id,full_name,email",
+              { in: ["id", userIds], limit: 1000 }
+            );
+          } catch (error) {
+            console.warn("Unable to load investment customer profiles:", error);
+          }
+        }
+
+        const profileMap = new Map(
+          profiles.map((profile) => [profile.id, profile])
+        );
+
+        const planMap = new Map(
+          planRows.map((plan) => [plan.id, plan])
+        );
+
+        content.append(
+          el(
+            "div",
+            "Customer mining subscriptions are displayed here. This section is read-only.",
+            "notice"
+          )
+        );
+
+        const toolbar = document.createElement("div");
+        toolbar.style.cssText =
+          "display:flex;gap:12px;flex-wrap:wrap;margin:16px 0;";
+
+        const search = document.createElement("input");
+        search.type = "search";
+        search.placeholder = "Search Member ID, name, email, plan or subscription ID...";
+        search.style.cssText =
+          "flex:1;min-width:240px;padding:12px;border-radius:8px;border:1px solid #34445b;background:#0d1a2b;color:#fff;";
+
+        const statusFilter = document.createElement("select");
+        statusFilter.style.cssText =
+          "min-width:150px;padding:12px;border-radius:8px;border:1px solid #34445b;background:#0d1a2b;color:#fff;";
+
+        const allOption = document.createElement("option");
+        allOption.value = "all";
+        allOption.textContent = "All statuses";
+        statusFilter.append(allOption);
+
+        const statuses = [
+          ...new Set(rows.map((item) => item.status).filter(Boolean))
+        ].sort();
+
+        statuses.forEach((status) => {
+          const option = document.createElement("option");
+          option.value = status;
+          option.textContent = status;
+          statusFilter.append(option);
         });
-        content.append(table(
-          ["Created", "Customer", "Plan", "Principal", "Currency", "Status", "Investment ID"],
-          rows,
-          (i) => tr([date(i.created_at), shortId(i.user_id), shortId(i.plan_id), money(i.principal, i.currency), i.currency, badge(i.status), shortId(i.id)])
-        ));
+
+        toolbar.append(search, statusFilter);
+        content.append(toolbar);
+
+        const results = document.createElement("div");
+        content.append(results);
+
+        function renderRows() {
+          const term = search.value.trim().toLowerCase();
+          const selectedStatus = statusFilter.value;
+
+          const filtered = rows.filter((item) => {
+            const profile = profileMap.get(item.user_id) || {};
+            const plan = planMap.get(item.plan_id) || {};
+
+            const searchable = [
+              profile.member_id,
+              profile.full_name,
+              profile.email,
+              plan.name,
+              plan.location,
+              item.id,
+              item.user_id,
+              item.plan_id,
+              item.status
+            ].filter(Boolean).join(" ").toLowerCase();
+
+            const matchesSearch = !term || searchable.includes(term);
+            const matchesStatus =
+              selectedStatus === "all" || item.status === selectedStatus;
+
+            return matchesSearch && matchesStatus;
+          });
+
+          results.innerHTML = "";
+
+          results.append(
+            el(
+              "div",
+              "Showing " + filtered.length + " of " + rows.length + " customer investments",
+              "notice"
+            )
+          );
+
+          results.append(
+            table(
+              [
+                "Created",
+                "Customer",
+                "Member ID",
+                "Plan",
+                "Principal",
+                "Expected Profit",
+                "Started",
+                "Matures",
+                "Status",
+                "Subscription ID"
+              ],
+              filtered,
+              (item) => {
+                const profile = profileMap.get(item.user_id) || {};
+                const plan = planMap.get(item.plan_id) || {};
+
+                const customer = [
+                  profile.full_name,
+                  profile.email
+                ].filter(Boolean).join(" · ") || shortId(item.user_id);
+
+                return tr([
+                  date(item.created_at),
+                  customer,
+                  profile.member_id || "-",
+                  plan.name || shortId(item.plan_id),
+                  money(item.principal, item.currency),
+                  money(item.expected_profit, item.currency),
+                  date(item.started_at),
+                  date(item.matures_at),
+                  badge(item.status),
+                  shortId(item.id)
+                ]);
+              }
+            )
+          );
+        }
+
+        search.addEventListener("input", renderRows);
+        statusFilter.addEventListener("change", renderRows);
+
+        renderRows();
       }
 
+
+      
       async function renderPlans() {
-        const rows = await query("investment_plans", "id,name,description,minimum_amount,currency,active,terms,created_at", {
-          order: "created_at", limit: 500
+        const rows = await query(
+          "mining_plans",
+          "id,name,location,daily_rate,duration_days,min_amount,max_amount,currency,is_active,created_at,updated_at",
+          { order: "created_at", ascending: false, limit: 500 }
+        );
+
+        content.append(
+          el(
+            "div",
+            "Manage and review active and inactive mining investment plans. This section is read-only.",
+            "notice"
+          )
+        );
+
+        const toolbar = document.createElement("div");
+        toolbar.style.cssText =
+          "display:flex;gap:12px;flex-wrap:wrap;margin:16px 0;";
+
+        const search = document.createElement("input");
+        search.type = "search";
+        search.placeholder = "Search plan name or location...";
+        search.style.cssText =
+          "flex:1;min-width:240px;padding:12px;border-radius:8px;border:1px solid #34445b;background:#0d1a2b;color:#fff;";
+
+        const statusFilter = document.createElement("select");
+        statusFilter.style.cssText =
+          "min-width:160px;padding:12px;border-radius:8px;border:1px solid #34445b;background:#0d1a2b;color:#fff;";
+
+        [
+          { value: "all", label: "All plans" },
+          { value: "active", label: "Active plans" },
+          { value: "inactive", label: "Inactive plans" }
+        ].forEach((item) => {
+          const option = document.createElement("option");
+          option.value = item.value;
+          option.textContent = item.label;
+          statusFilter.append(option);
         });
-        content.append(el("div", "Plan editing is not enabled in this client-side panel. This section is read-only.", "notice"));
-        content.append(table(
-          ["Name", "Minimum", "Currency", "Active", "Description", "Terms", "Created"],
-          rows,
-          (p) => tr([p.name, money(p.minimum_amount, p.currency), p.currency, badge(p.active ? "active" : "inactive"), p.description, p.terms, date(p.created_at)])
-        ));
+
+        toolbar.append(search, statusFilter);
+        content.append(toolbar);
+
+        const results = document.createElement("div");
+        content.append(results);
+
+        function renderRows() {
+          const term = search.value.trim().toLowerCase();
+          const selectedStatus = statusFilter.value;
+
+          const filtered = rows.filter((plan) => {
+            const searchable = [
+              plan.name,
+              plan.location,
+              plan.id,
+              plan.currency
+            ].filter(Boolean).join(" ").toLowerCase();
+
+            const matchesSearch =
+              !term || searchable.includes(term);
+
+            const matchesStatus =
+              selectedStatus === "all" ||
+              (selectedStatus === "active" && plan.is_active === true) ||
+              (selectedStatus === "inactive" && plan.is_active === false);
+
+            return matchesSearch && matchesStatus;
+          });
+
+          results.innerHTML = "";
+
+          results.append(
+            el(
+              "div",
+              "Showing " + filtered.length + " of " + rows.length + " investment plans",
+              "notice"
+            )
+          );
+
+          results.append(
+            table(
+              [
+                "Plan Name",
+                "Location",
+                "Daily Return",
+                "Duration",
+                "Minimum",
+                "Maximum",
+                "Currency",
+                "Status",
+                "Created"
+              ],
+              filtered,
+              (plan) => tr([
+                plan.name,
+                plan.location,
+                Number(plan.daily_rate).toLocaleString() + "%",
+                plan.duration_days + " days",
+                money(plan.min_amount, plan.currency),
+                money(plan.max_amount, plan.currency),
+                plan.currency,
+                badge(plan.is_active ? "active" : "inactive"),
+                date(plan.created_at)
+              ])
+            )
+          );
+        }
+
+        search.addEventListener("input", renderRows);
+        statusFilter.addEventListener("change", renderRows);
+
+        renderRows();
       }
+
 
   
 
