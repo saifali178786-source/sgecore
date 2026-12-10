@@ -2262,7 +2262,8 @@ async function renderDeposits() {
 }
 
 
-function showDepositDetails(d, memberMap, walletMap) {
+
+async function showDepositDetails(d, memberMap, walletMap) {
   const box = el("div", undefined, "card");
 
   box.append(el("h2", "Deposit request details"));
@@ -2280,7 +2281,6 @@ function showDepositDetails(d, memberMap, walletMap) {
     ["Amount", money(d.amount, d.currency)],
     ["Transaction hash", d.transaction_hash],
     ["Payment reference", d.payment_reference],
-    ["Receipt path", d.receipt_path],
     ["Status", d.status],
     ["Review note", d.review_note],
     ["Reviewed at", date(d.reviewed_at)],
@@ -2289,6 +2289,100 @@ function showDepositDetails(d, memberMap, walletMap) {
     box.append(fieldLabel(label, value));
   });
 
+  // Payment receipt section
+  const receiptSection = el("div", undefined, "card");
+  receiptSection.style.cssText =
+    "margin-top:20px;padding:18px;background:rgba(255,255,255,.03);";
+
+  receiptSection.append(el("h3", "Payment Receipt"));
+
+  if (!d.receipt_path) {
+    const emptyMessage = el(
+      "p",
+      "No payment screenshot was uploaded for this deposit.",
+      "muted"
+    );
+    receiptSection.append(emptyMessage);
+  } else {
+    const loadingMessage = el(
+      "p",
+      "Loading payment screenshot...",
+      "muted"
+    );
+
+    receiptSection.append(loadingMessage);
+
+    box.append(receiptSection);
+
+    clear(content);
+    content.append(box);
+
+    try {
+      const { data, error } = await sgecoreSupabase
+        .storage
+        .from("deposit-receipts")
+        .createSignedUrl(d.receipt_path, 86400);
+
+      if (error) throw error;
+
+      if (!data?.signedUrl) {
+        throw new Error("Could not create a secure receipt link.");
+      }
+
+      receiptSection.replaceChildren();
+      receiptSection.append(el("h3", "Payment Receipt"));
+
+      const filename =
+        d.receipt_path.split("/").pop() || "Payment receipt";
+
+      const preview = el("img");
+      preview.src = data.signedUrl;
+      preview.alt = "Customer payment receipt";
+      preview.style.cssText =
+        "display:block;width:100%;max-width:520px;max-height:650px;" +
+        "object-fit:contain;margin:15px 0;border-radius:10px;" +
+        "border:1px solid rgba(217,180,93,.35);background:#07111f;";
+
+      preview.onerror = () => {
+        previewSection.textContent =
+          "Image preview unavailable. Use the button below to open the receipt.";
+      };
+
+      const previewSection = el("div");
+      previewSection.append(preview);
+
+      const openLink = el("a", "View Full Size");
+      openLink.href = data.signedUrl;
+      openLink.target = "_blank";
+      openLink.rel = "noopener noreferrer";
+      openLink.style.cssText =
+        "display:inline-flex;align-items:center;justify-content:center;" +
+        "padding:11px 18px;margin-top:8px;border-radius:7px;" +
+        "background:#d9b45d;color:#07111f;font-weight:700;" +
+        "text-decoration:none;";
+
+      const fileLabel = el("p", filename, "muted small");
+
+      receiptSection.append(previewSection, openLink, fileLabel);
+
+    } catch (error) {
+      receiptSection.replaceChildren();
+      receiptSection.append(el("h3", "Payment Receipt"));
+      receiptSection.append(
+        el(
+          "p",
+          "Receipt unavailable: " +
+            (error.message || "Unable to load payment screenshot."),
+          "muted"
+        )
+      );
+    }
+  }
+
+  if (!d.receipt_path) {
+    box.append(receiptSection);
+  }
+
   box.append(
     button("Back to deposits", () => loadPage("deposits"))
   );
@@ -2296,6 +2390,7 @@ function showDepositDetails(d, memberMap, walletMap) {
   clear(content);
   content.append(box);
 }
+
 
 
       async function reviewDeposit(deposit, decision) {

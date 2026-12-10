@@ -768,6 +768,20 @@ header.site-header .header-actions [hidden] {
             >
           </div>
 
+          <div class="field">
+            <label for="deposit-receipt">Payment Screenshot</label>
+            <input
+              id="deposit-receipt"
+              name="receipt"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              required
+            >
+            <small style="display:block;margin-top:8px;color:var(--muted);line-height:1.6;">
+              Upload your payment confirmation screenshot. JPG, PNG or WebP, maximum 5 MB.
+            </small>
+          </div>
+
           <button class="button form-button" id="submit-deposit" type="submit">
             Submit Deposit Request
           </button>
@@ -1021,8 +1035,10 @@ if (currentYearElement) {
       const amountInput = document.getElementById("deposit-amount");
       const hashInput = document.getElementById("transaction-hash");
 
+      const receiptInput = document.getElementById("deposit-receipt");
       const amount = Number(amountInput.value);
       const transactionHash = hashInput.value.trim();
+      const receiptFile = receiptInput.files && receiptInput.files[0];
 
       if (!currentUser) {
         showFeedback(formFeedback, "Please sign in to continue.", "error");
@@ -1044,21 +1060,69 @@ if (currentYearElement) {
         return;
       }
 
+      if (!receiptFile) {
+        showFeedback(formFeedback, "Please upload your payment screenshot.", "error");
+        return;
+      }
+
+      const allowedReceiptTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+      ];
+
+      if (!allowedReceiptTypes.includes(receiptFile.type)) {
+        showFeedback(formFeedback, "Please upload a JPG, PNG or WebP image.", "error");
+        return;
+      }
+
+      if (receiptFile.size <= 0 || receiptFile.size > 5 * 1024 * 1024) {
+        showFeedback(formFeedback, "Your screenshot must be larger than 0 bytes and no bigger than 5 MB.", "error");
+        return;
+      }
+
       submitButton.disabled = true;
       submitButton.textContent = "Submitting...";
 
+      let uploadedReceiptPath = null;
+
       try {
+        const extensionByType = {
+          "image/jpeg": "jpg",
+          "image/png": "png",
+          "image/webp": "webp"
+        };
+
+        const receiptExtension = extensionByType[receiptFile.type];
+        uploadedReceiptPath =
+          currentUser.id + "/" +
+          crypto.randomUUID() + "." +
+          receiptExtension;
+
+        const { error: uploadError } = await sgecoreSupabase.storage
+          .from("deposit-receipts")
+          .upload(uploadedReceiptPath, receiptFile, {
+            cacheControl: "3600",
+            contentType: receiptFile.type,
+            upsert: false
+          });
+
+        if (uploadError) throw uploadError;
+
         const { data, error } = await sgecoreSupabase.rpc(
-  "submit_sge_crypto_deposit",
-  {
-    p_asset: assetSelect.value,
-    p_network: normalizeNetwork(address.network),
-    p_amount: amount,
-    p_transaction_hash: transactionHash
-  }
-);
+          "submit_sge_crypto_deposit",
+          {
+            p_asset: assetSelect.value,
+            p_network: normalizeNetwork(address.network),
+            p_amount: amount,
+            p_transaction_hash: transactionHash,
+            p_receipt_path: uploadedReceiptPath
+          }
+        );
 
         if (error) throw error;
+
+        uploadedReceiptPath = null;
 
         showFeedback(
           formFeedback,
@@ -1076,10 +1140,28 @@ if (currentYearElement) {
       } catch (error) {
         console.error("Deposit request error:", error);
 
+        // Remove an uploaded file if the deposit request could not be created.
+        // This prevents abandoned receipt files from accumulating in Storage.
+        if (uploadedReceiptPath) {
+          try {
+            const { error: cleanupError } = await sgecoreSupabase.storage
+              .from("deposit-receipts")
+              .remove([uploadedReceiptPath]);
+
+            if (cleanupError) {
+              console.warn("Receipt cleanup error:", cleanupError);
+            }
+          } catch (cleanupError) {
+            console.warn("Receipt cleanup error:", cleanupError);
+          }
+        }
+
         let message =
           "We couldn't submit your request. Check the details and try again.";
 
-        if (error.code === "23505") {
+        if (/storage|upload/i.test(error.message || "")) {
+          message = "Your payment screenshot could not be uploaded. Please try again.";
+        } else if (error.code === "23505") {
           message = "This transaction has already been submitted.";
         } else if (
           /already been submitted/i.test(error.message || "")
