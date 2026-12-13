@@ -1,11 +1,15 @@
 
 /* SDE CORE - CUSTOMER SUPPORT WITH FILE ATTACHMENTS
    Automatic support access for every authenticated customer.
+   Includes automatic ticket discovery and reliable message polling.
 */
 (function () {
   "use strict";
 
-  const client = typeof sgecoreSupabase !== "undefined" ? sgecoreSupabase : null;
+  const client =
+    typeof sgecoreSupabase !== "undefined"
+      ? sgecoreSupabase
+      : null;
 
   if (!client) {
     console.error("SDE Support: Supabase client was not found.");
@@ -14,6 +18,7 @@
 
   const BUCKET = "support-attachments";
   const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
   const ALLOWED_TYPES = [
     "image/jpeg",
     "image/png",
@@ -34,7 +39,14 @@
   const closedNotice = $("sge-chat-closed");
   const heading = $("sge-chat-heading");
 
-  if (!widget || !toggle || !panel || !messagesBox || !input || !sendButton) {
+  if (
+    !widget ||
+    !toggle ||
+    !panel ||
+    !messagesBox ||
+    !input ||
+    !sendButton
+  ) {
     console.error("SDE Support: Chat elements are missing.");
     return;
   }
@@ -52,7 +64,18 @@
   let pollHandle = null;
   let supportEnabled = false;
 
-  // Add attachment controls without changing the page HTML.
+  let ticketRefreshInProgress = false;
+  let messageLoadInProgress = false;
+  let pendingMessageReload = false;
+  let sessionVersion = 0;
+
+  let renderedTicketId = null;
+  const renderedMessageIds = new Set();
+
+  // --------------------------------------------------
+  // ATTACHMENT CONTROLS
+  // --------------------------------------------------
+
   const attachLabel = document.createElement("label");
 
   attachLabel.textContent = "＋";
@@ -69,6 +92,7 @@
   fileInput.type = "file";
   fileInput.accept =
     ".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf";
+
   fileInput.style.display = "none";
 
   attachLabel.appendChild(fileInput);
@@ -82,12 +106,55 @@
   composer.insertBefore(attachLabel, input);
   composer.parentNode.insertBefore(filePreview, composer);
 
+  // --------------------------------------------------
+  // STATUS AND DISPLAY
+  // --------------------------------------------------
+
   function status(message, isError) {
     if (!statusBox) return;
 
     statusBox.textContent = message || "";
     statusBox.classList.toggle("error", Boolean(isError));
   }
+
+  function showWelcome(message) {
+    messagesBox.replaceChildren();
+
+    const welcome = document.createElement("div");
+
+    welcome.className = "sge-chat-welcome";
+    welcome.textContent = message;
+
+    messagesBox.appendChild(welcome);
+  }
+
+  function setClosed(closed) {
+    const disabled =
+      Boolean(closed) ||
+      !currentUser ||
+      sending ||
+      !supportEnabled;
+
+    if (closedNotice) {
+      closedNotice.classList.toggle("visible", Boolean(closed));
+    }
+
+    input.disabled = disabled;
+    sendButton.disabled = disabled;
+
+    attachLabel.style.opacity = disabled ? ".45" : "1";
+    attachLabel.style.pointerEvents = disabled ? "none" : "auto";
+
+    input.placeholder = closed
+      ? "This conversation is closed"
+      : !currentUser
+        ? "Please sign in to continue"
+        : "Type your message...";
+  }
+
+  // --------------------------------------------------
+  // MESSAGE RENDERING
+  // --------------------------------------------------
 
   function showMessage(text, role, attachmentPath) {
     const wrapper = document.createElement("div");
@@ -119,7 +186,8 @@
       attachmentBox.appendChild(loading);
       wrapper.appendChild(attachmentBox);
 
-      client.storage.from(BUCKET)
+      client.storage
+        .from(BUCKET)
         .createSignedUrl(attachmentPath, 300)
         .then(({ data, error }) => {
           attachmentBox.replaceChildren();
@@ -137,7 +205,6 @@
           const isImage = /\.(jpe?g|png|webp)$/i.test(filename);
 
           if (isImage) {
-            // Show the screenshot as an image, without a separate filename link.
             const previewLink = document.createElement("a");
 
             previewLink.href = url;
@@ -148,7 +215,7 @@
             const image = document.createElement("img");
 
             image.src = url;
-            image.alt = "Customer support screenshot";
+            image.alt = "Customer support attachment";
             image.loading = "lazy";
 
             image.style.cssText =
@@ -159,7 +226,6 @@
             previewLink.appendChild(image);
             attachmentBox.appendChild(previewLink);
           } else {
-            // Keep PDF and other non-image attachments accessible.
             const link = document.createElement("a");
 
             link.href = url;
@@ -174,42 +240,22 @@
           }
         })
         .catch(error => {
-          attachmentBox.textContent = "Attachment could not be loaded.";
-          console.error("SDE Support attachment error:", error);
+          attachmentBox.textContent =
+            "Attachment could not be loaded.";
+
+          console.error(
+            "SDE Support attachment error:",
+            error
+          );
         });
     }
 
     messagesBox.appendChild(wrapper);
   }
-  function showWelcome(message) {
-    messagesBox.replaceChildren();
 
-    const welcome = document.createElement("div");
-
-    welcome.className = "sge-chat-welcome";
-    welcome.textContent = message;
-
-    messagesBox.appendChild(welcome);
-  }
-
-  function setClosed(closed) {
-    const disabled =
-      Boolean(closed) || !currentUser || sending;
-
-    if (closedNotice) {
-      closedNotice.classList.toggle("visible", Boolean(closed));
-    }
-
-    input.disabled = disabled;
-    sendButton.disabled = disabled;
-
-    attachLabel.style.opacity = disabled ? ".45" : "1";
-    attachLabel.style.pointerEvents = disabled ? "none" : "auto";
-
-    input.placeholder = closed
-      ? "This conversation is closed"
-      : "Type your message...";
-  }
+  // --------------------------------------------------
+  // POLLING
+  // --------------------------------------------------
 
   function stopPolling() {
     if (pollHandle) {
@@ -222,14 +268,31 @@
     stopPolling();
 
     pollHandle = window.setInterval(() => {
-      if (!panel.hidden && currentUser && supportEnabled) {
-        loadMessages().catch(error => status(error.message, true));
+      if (
+        !panel.hidden &&
+        currentUser &&
+        supportEnabled &&
+        !sending
+      ) {
+        // Discover new tickets as well as new messages.
+        refreshLatestTicket().catch(error => {
+          console.error(
+            "SDE Support polling error:",
+            error
+          );
+
+          status(
+            "Unable to refresh support messages. Retrying automatically.",
+            true
+          );
+        });
       }
     }, 5000);
   }
 
-  let renderedTicketId = null;
-  const renderedMessageIds = new Set();
+  // --------------------------------------------------
+  // LOAD MESSAGES
+  // --------------------------------------------------
 
   async function loadMessages() {
     if (!currentUser || !activeTicket) {
@@ -246,117 +309,225 @@
       return;
     }
 
+    // Avoid overlapping message queries.
+    if (messageLoadInProgress) {
+      pendingMessageReload = true;
+      return;
+    }
+
+    messageLoadInProgress = true;
+
     const ticket = activeTicket;
+    const version = sessionVersion;
 
-    const { data, error } = await client
-      .from("support_messages")
-      .select("id,message,sender_role,created_at,attachment_path")
-      .eq("ticket_id", ticket.id)
-      .order("created_at", { ascending: true });
+    try {
+      const { data, error } = await client
+        .from("support_messages")
+        .select(
+          "id,message,sender_role,created_at,attachment_path"
+        )
+        .eq("ticket_id", ticket.id)
+        .order("created_at", { ascending: true });
 
-    if (error) throw error;
+      if (error) throw error;
 
-    if (activeTicket !== ticket) return;
+      // Ignore results from an old login session or ticket.
+      if (
+        version !== sessionVersion ||
+        !currentUser ||
+        !activeTicket ||
+        activeTicket.id !== ticket.id
+      ) {
+        return;
+      }
 
-    // Mark admin replies as Seen only while the customer chat is open.
-    if (!panel.hidden) {
-      const { error: seenError } = await client.rpc(
-        "sde_mark_customer_support_messages_seen",
-        { p_ticket_id: ticket.id }
+      // Mark admin replies as Seen while the chat is open.
+      if (!panel.hidden) {
+        const { error: seenError } = await client.rpc(
+          "sde_mark_customer_support_messages_seen",
+          {
+            p_ticket_id: ticket.id
+          }
+        );
+
+        if (seenError) {
+          console.warn(
+            "Could not update support message read status:",
+            seenError
+          );
+        }
+      }
+
+      const ticketChanged =
+        renderedTicketId !== ticket.id;
+
+      if (ticketChanged) {
+        messagesBox.replaceChildren();
+        renderedMessageIds.clear();
+        renderedTicketId = ticket.id;
+      }
+
+      const wasAtBottom =
+        ticketChanged ||
+        messagesBox.scrollHeight -
+          messagesBox.scrollTop -
+          messagesBox.clientHeight < 80;
+
+      if (!data || data.length === 0) {
+        if (!messagesBox.querySelector(".sge-chat-welcome")) {
+          showWelcome(
+            "Welcome to SDE Core Support. Send us a message and our team will reply here."
+          );
+        }
+      } else {
+        const welcome =
+          messagesBox.querySelector(".sge-chat-welcome");
+
+        if (welcome) welcome.remove();
+
+        let addedNewMessage = false;
+
+        data.forEach(item => {
+          const messageKey = item.id || (
+            item.created_at +
+            "|" +
+            item.sender_role +
+            "|" +
+            item.message
+          );
+
+          if (renderedMessageIds.has(messageKey)) {
+            return;
+          }
+
+          renderedMessageIds.add(messageKey);
+
+          showMessage(
+            item.message,
+            item.sender_role,
+            item.attachment_path
+          );
+
+          addedNewMessage = true;
+        });
+
+        if (addedNewMessage && wasAtBottom) {
+          messagesBox.scrollTop =
+            messagesBox.scrollHeight;
+        }
+      }
+
+      setClosed(
+        ["closed", "resolved"].includes(ticket.status)
       );
 
-      if (seenError) {
-        console.warn("Could not update support message read status:", seenError);
+      status("");
+    } finally {
+      messageLoadInProgress = false;
+
+      if (pendingMessageReload) {
+        pendingMessageReload = false;
+
+        if (
+          currentUser &&
+          activeTicket &&
+          !sending
+        ) {
+          Promise.resolve().then(() => {
+            loadMessages().catch(error => {
+              console.error(
+                "SDE Support queued refresh error:",
+                error
+              );
+            });
+          });
+        }
       }
     }
-
-    const ticketChanged = renderedTicketId !== ticket.id;
-
-    // Only clear the chat when switching to a different ticket.
-    if (ticketChanged) {
-      messagesBox.replaceChildren();
-      renderedMessageIds.clear();
-      renderedTicketId = ticket.id;
-    }
-
-    const wasAtBottom =
-      ticketChanged ||
-      messagesBox.scrollHeight -
-        messagesBox.scrollTop -
-        messagesBox.clientHeight < 80;
-
-    if (!data || data.length === 0) {
-      if (!messagesBox.querySelector(".sge-chat-welcome")) {
-        showWelcome(
-          "Welcome to SDE Core Support. Send us a message and our team will reply here."
-        );
-      }
-    } else {
-      const welcome = messagesBox.querySelector(".sge-chat-welcome");
-
-      if (welcome) welcome.remove();
-
-      let addedNewMessage = false;
-
-      data.forEach(item => {
-        const messageKey = item.id || (
-          item.created_at + "|" + item.sender_role + "|" + item.message
-        );
-
-        // Keep existing messages. Append only messages not already displayed.
-        if (renderedMessageIds.has(messageKey)) return;
-
-        renderedMessageIds.add(messageKey);
-
-        showMessage(
-          item.message,
-          item.sender_role,
-          item.attachment_path
-        );
-
-        addedNewMessage = true;
-      });
-
-      // Follow new messages only if the customer was already near the bottom.
-      if (addedNewMessage && wasAtBottom) {
-        messagesBox.scrollTop = messagesBox.scrollHeight;
-      }
-    }
-
-    setClosed(
-      ["closed", "resolved"].includes(ticket.status)
-    );
-
-    status("");
   }
+
+  // --------------------------------------------------
+  // DISCOVER THE CUSTOMER'S LATEST TICKET
+  // --------------------------------------------------
+
   async function loadLatestTicket() {
-    activeTicket = null;
+    if (!currentUser) {
+      activeTicket = null;
+      await loadMessages();
+      return;
+    }
+
+    const userId = currentUser.id;
+    const version = sessionVersion;
 
     const { data, error } = await client
       .from("support_tickets")
-      .select("id,subject,status,created_at,last_message_at")
-      .eq("user_id", currentUser.id)
-      .order("last_message_at", { ascending: false })
+      .select(
+        "id,subject,status,created_at,last_message_at"
+      )
+      .eq("user_id", userId)
+      .order("created_at", {
+        ascending: false
+      })
       .limit(1);
 
     if (error) throw error;
 
-    if (data && data.length) {
-      activeTicket = data[0];
+    // Do not let an old session overwrite a new session.
+    if (
+      version !== sessionVersion ||
+      !currentUser ||
+      currentUser.id !== userId
+    ) {
+      return;
+    }
+
+    const latestTicket =
+      data && data.length ? data[0] : null;
+
+    // Update only after the query succeeds.
+    // Never clear the old ticket before receiving a valid result.
+    if (
+      (activeTicket?.id || null) !==
+      (latestTicket?.id || null)
+    ) {
+      activeTicket = latestTicket;
+    } else if (latestTicket) {
+      // Keep the current ticket object updated with new status.
+      activeTicket = {
+        ...activeTicket,
+        ...latestTicket
+      };
+    } else {
+      activeTicket = null;
     }
 
     await loadMessages();
   }
 
-  /*
-   * SUPPORT ACCESS
-   * Every authenticated customer automatically receives support.
-   * support_enabled is no longer used as an access restriction.
-   * The optional custom heading remains available to administrators.
-   */
+  async function refreshLatestTicket() {
+    if (ticketRefreshInProgress || sending) {
+      return;
+    }
+
+    ticketRefreshInProgress = true;
+
+    try {
+      await loadLatestTicket();
+    } finally {
+      ticketRefreshInProgress = false;
+    }
+  }
+
+  // --------------------------------------------------
+  // SUPPORT ACCESS
+  // --------------------------------------------------
+
   async function checkCustomerSupport() {
     if (!currentUser) {
       supportEnabled = false;
+      activeTicket = null;
+
       widget.hidden = true;
 
       showWelcome(
@@ -369,15 +540,17 @@
       return;
     }
 
-    // Automatically enable support for every logged-in customer.
+    // Every authenticated customer receives support access.
     supportEnabled = true;
     widget.hidden = false;
+
+    setClosed(false);
 
     if (heading) {
       heading.textContent = "Customer Support";
     }
 
-    // Read the optional heading without making access dependent on settings.
+    // Optional custom heading. It does not control access.
     try {
       const { data, error } = await client
         .from("support_customer_settings")
@@ -387,27 +560,34 @@
 
       if (error) {
         console.warn(
-          "SDE Support: Custom heading could not be loaded:",
+          "SDE Support heading could not be loaded:",
           error.message
         );
-      } else if (heading && data?.display_heading?.trim()) {
-        heading.textContent = data.display_heading.trim();
+      } else if (
+        heading &&
+        data?.display_heading?.trim()
+      ) {
+        heading.textContent =
+          data.display_heading.trim();
       }
     } catch (error) {
       console.warn(
-        "SDE Support: Heading lookup failed:",
+        "SDE Support heading lookup failed:",
         error
       );
     }
 
-    // Load this customer's existing conversation.
+    // Discover existing or admin-created tickets.
     await loadLatestTicket();
 
-    // Start polling if the chat is already open.
     if (!panel.hidden) {
       startPolling();
     }
   }
+
+  // --------------------------------------------------
+  // ATTACHMENT PREVIEW AND VALIDATION
+  // --------------------------------------------------
 
   function updateFilePreview() {
     const file = fileInput.files?.[0];
@@ -480,6 +660,10 @@
     updateFilePreview();
   });
 
+  // --------------------------------------------------
+  // SEND CUSTOMER MESSAGE
+  // --------------------------------------------------
+
   async function sendMessage() {
     if (sending) return;
 
@@ -492,7 +676,6 @@
       return;
     }
 
-    // No per-customer support_enabled restriction.
     if (!supportEnabled) {
       status(
         "Please wait while customer support is loading.",
@@ -539,33 +722,47 @@
     }
 
     sending = true;
-    sendButton.disabled = true;
+    setClosed(
+      Boolean(
+        activeTicket &&
+        ["closed", "resolved"].includes(activeTicket.status)
+      )
+    );
 
     status("Sending...");
 
     let uploadedPath = null;
 
     try {
-      // Create a new ticket if no active ticket exists
-      // or the previous conversation has been closed.
+      // Refresh ticket information before sending.
+      if (!activeTicket) {
+        await loadLatestTicket();
+      }
+
+      // Create a ticket if none exists or the previous one is closed.
       if (
         !activeTicket ||
         ["closed", "resolved"].includes(activeTicket.status)
       ) {
-        const { data: ticket, error: ticketError } = await client
-          .from("support_tickets")
-          .insert({
-            user_id: currentUser.id,
-            subject: "Homepage Support",
-            status: "open"
-          })
-          .select("id,subject,status,created_at,last_message_at")
-          .single();
+        const { data: ticket, error: ticketError } =
+          await client
+            .from("support_tickets")
+            .insert({
+              user_id: currentUser.id,
+              subject: "Homepage Support",
+              status: "open"
+            })
+            .select(
+              "id,subject,status,created_at,last_message_at"
+            )
+            .single();
 
         if (ticketError) throw ticketError;
 
         activeTicket = ticket;
       }
+
+      const ticketId = activeTicket.id;
 
       // Upload optional attachment.
       if (file) {
@@ -574,18 +771,19 @@
           .slice(-100);
 
         uploadedPath =
-          activeTicket.id +
+          ticketId +
           "/" +
           crypto.randomUUID() +
           "-" +
           safeName;
 
-        const { error: uploadError } = await client.storage
-          .from(BUCKET)
-          .upload(uploadedPath, file, {
-            contentType: file.type,
-            upsert: false
-          });
+        const { error: uploadError } =
+          await client.storage
+            .from(BUCKET)
+            .upload(uploadedPath, file, {
+              contentType: file.type,
+              upsert: false
+            });
 
         if (uploadError) throw uploadError;
       }
@@ -594,15 +792,16 @@
         message ||
         (file ? "Attachment: " + file.name : "");
 
-      const { error: messageError } = await client
-        .from("support_messages")
-        .insert({
-          ticket_id: activeTicket.id,
-          sender_id: currentUser.id,
-          sender_role: "customer",
-          message: messageText,
-          attachment_path: uploadedPath
-        });
+      const { error: messageError } =
+        await client
+          .from("support_messages")
+          .insert({
+            ticket_id: ticketId,
+            sender_id: currentUser.id,
+            sender_role: "customer",
+            message: messageText,
+            attachment_path: uploadedPath
+          });
 
       if (messageError) {
         if (uploadedPath) {
@@ -619,20 +818,22 @@
 
       updateFilePreview();
 
+      // Reload the saved conversation.
       await loadMessages();
 
       status("");
       input.focus();
-
     } catch (error) {
-      console.error("SDE Support send error:", error);
+      console.error(
+        "SDE Support send error:",
+        error
+      );
 
       status(
         error.message ||
         "Your message could not be sent. Please try again.",
         true
       );
-
     } finally {
       sending = false;
 
@@ -645,10 +846,17 @@
     }
   }
 
+  // --------------------------------------------------
+  // OPEN AND CLOSE CHAT
+  // --------------------------------------------------
+
   function openChat() {
     panel.hidden = false;
 
-    toggle.setAttribute("aria-expanded", "true");
+    toggle.setAttribute(
+      "aria-expanded",
+      "true"
+    );
 
     if (!currentUser) {
       showWelcome(
@@ -660,7 +868,12 @@
     }
 
     if (supportEnabled) {
-      loadMessages().catch(error => {
+      refreshLatestTicket().catch(error => {
+        console.error(
+          "SDE Support open error:",
+          error
+        );
+
         status(error.message, true);
       });
 
@@ -673,14 +886,19 @@
   function closeChat() {
     panel.hidden = true;
 
-    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute(
+      "aria-expanded",
+      "false"
+    );
 
     stopPolling();
   }
 
+  // --------------------------------------------------
+  // EVENT LISTENERS
+  // --------------------------------------------------
+
   toggle.addEventListener("click", event => {
-    // On the dedicated support page, the toggle may be
-    // a navigation link rather than a chat button.
     if (
       toggle.tagName === "A" &&
       toggle.getAttribute("href")
@@ -698,46 +916,92 @@
   });
 
   if (closeButton) {
-    closeButton.addEventListener("click", closeChat);
+    closeButton.addEventListener(
+      "click",
+      closeChat
+    );
   }
 
-  sendButton.addEventListener("click", sendMessage);
+  sendButton.addEventListener(
+    "click",
+    sendMessage
+  );
 
   input.addEventListener("keydown", event => {
-    if (event.key === "Enter" && !event.shiftKey) {
+    if (
+      event.key === "Enter" &&
+      !event.shiftKey
+    ) {
       event.preventDefault();
       sendMessage();
     }
   });
 
+  // --------------------------------------------------
+  // LOGIN AND LOGOUT SESSION REFRESH
+  // --------------------------------------------------
+
   async function refreshForSession(session) {
+    sessionVersion++;
+
+    const version = sessionVersion;
+
     currentUser = session?.user || null;
 
     activeTicket = null;
-
     supportEnabled = false;
 
+    ticketRefreshInProgress = false;
+    messageLoadInProgress = false;
+    pendingMessageReload = false;
+
+    renderedTicketId = null;
+    renderedMessageIds.clear();
+
+    sending = false;
+
     stopPolling();
+
+    if (!currentUser) {
+      widget.hidden = true;
+
+      showWelcome(
+        "Please sign in to your SDE Core account to use customer support."
+      );
+
+      setClosed(true);
+      closeChat();
+
+      return;
+    }
+
+    widget.hidden = false;
+
+    setClosed(false);
 
     try {
       await checkCustomerSupport();
 
+      if (version !== sessionVersion) return;
     } catch (error) {
+      if (version !== sessionVersion) return;
+
       console.error(
         "SDE Support load error:",
         error
       );
 
-      widget.hidden = !currentUser;
+      widget.hidden = false;
 
       status(
-        "Support could not be loaded: " + error.message,
+        "Support could not be loaded: " +
+        error.message,
         true
       );
     }
   }
 
-  // Check the current login session.
+  // Get the current authenticated session.
   client.auth.getSession().then(({ data, error }) => {
     if (error) {
       console.error(
@@ -751,12 +1015,14 @@
     refreshForSession(data.session);
   });
 
-  // Automatically refresh support when login/logout occurs.
-  client.auth.onAuthStateChange((_event, session) => {
-    window.setTimeout(() => {
-      refreshForSession(session);
-    }, 0);
-  });
+  // Automatically refresh support after login/logout.
+  client.auth.onAuthStateChange(
+    (_event, session) => {
+      window.setTimeout(() => {
+        refreshForSession(session);
+      }, 0);
+    }
+  );
 
   showWelcome(
     "Please sign in to your SDE Core account to use customer support."

@@ -722,13 +722,21 @@ async function renderKyc() {
     ["pending", "Pending"],
     ["approved", "Approved"],
     ["rejected", "Rejected"]
-  ].forEach(([value, label]) => {
+    ].forEach(([value, label]) => {
     const option = el("option", label);
     option.value = value;
     filter.append(option);
   });
 
-  toolbar.append(filter);
+  const search = el("input");
+  search.type = "search";
+  search.placeholder = "Search customer name, email or Member ID...";
+  search.autocomplete = "off";
+  search.style.minWidth = "260px";
+  search.style.flex = "1";
+
+    toolbar.append(filter);
+  toolbar.append(search);
   toolbar.append(button("Refresh", () => loadPage("kyc"), "primary"));
   content.append(toolbar);
 
@@ -747,7 +755,18 @@ async function renderKyc() {
   const memberMap = await getMemberIdMap(
     (rows || []).map(row => row.user_id)
   );
+const profileRows = await query(
+  "profiles",
+  "id,member_id,full_name,email",
+  {
+    in: ["id", (rows || []).map(row => row.user_id)],
+    limit: 1000
+  }
+);
 
+const profileMap = new Map(
+  profileRows.map(profile => [profile.id, profile])
+);
   clear(content);
   content.append(toolbar);
 
@@ -770,13 +789,27 @@ async function renderKyc() {
     );
     panel.append(heading);
 
-    const details = [
-      ["Customer Member ID", memberIdFor(row.user_id, memberMap)],
-      ["Document name", row.document_name],
-      ["Document type", row.document_type.replaceAll("_", " ")],
-      ["Submitted", new Date(row.created_at).toLocaleString()],
-      ["Status", row.status.toUpperCase()]
-    ];
+    const profile = profileMap.get(row.user_id) || {};
+
+const details = [
+  ["Customer Name", profile.full_name || "Name unavailable"],
+  ["Customer Email", profile.email || "Email unavailable"],
+  ["Customer Member ID", memberIdFor(row.user_id, memberMap)],
+  ["Document name", row.document_name],
+  ["Document type", row.document_type.replaceAll("_", " ")],
+  ["Submitted", new Date(row.created_at).toLocaleString()],
+  ["Status", row.status.toUpperCase()]
+];
+
+panel.dataset.search = [
+  profile.full_name,
+  profile.email,
+  profile.member_id,
+  row.user_id,
+  row.document_name,
+  row.document_type,
+  row.status
+].filter(Boolean).join(" ").toLowerCase();
 
     const detailList = el("div", undefined, "detail-list");
 
@@ -945,26 +978,40 @@ if (row.document_back_path) {
   content.append(list);
 
   function applyKycFilter() {
-    const selectedStatus = filter.value;
-    let visibleCount = 0;
+  const selectedStatus = filter.value;
+  const searchTerm = search.value.trim().toLowerCase();
 
-    Array.from(list.children).forEach((item) => {
-      if (item === emptyState) return;
+  let visibleCount = 0;
 
-      const show =
-        selectedStatus === "all" ||
-        item.dataset.status === selectedStatus;
+  Array.from(list.children).forEach((item) => {
+    if (item === emptyState) return;
 
-      item.style.display = show ? "" : "none";
+    const statusMatches =
+      selectedStatus === "all" ||
+      item.dataset.status === selectedStatus;
 
-      if (show) visibleCount++;
-    });
+    const searchMatches =
+      !searchTerm ||
+      (item.dataset.search || "").includes(searchTerm);
 
-    emptyState.style.display = visibleCount === 0 ? "" : "none";
-  }
+    const show = statusMatches && searchMatches;
 
-  filter.addEventListener("change", applyKycFilter);
-  applyKycFilter();
+    item.style.display = show ? "" : "none";
+
+    if (show) visibleCount++;
+  });
+
+  emptyState.textContent = searchTerm
+    ? "No matching KYC submissions found."
+    : "No KYC submissions found for this status.";
+
+  emptyState.style.display = visibleCount === 0 ? "" : "none";
+}
+
+filter.addEventListener("change", applyKycFilter);
+search.addEventListener("input", applyKycFilter);
+
+applyKycFilter();
 }
 
       async function renderOverview() {
@@ -2684,8 +2731,9 @@ async function reviewWithdrawal(withdrawal, decision) {
                 "Created",
                 "Customer",
                 "Member ID",
-                "Plan",
-                "Principal",
+"Plan",
+"Days",
+"Principal",
                 "Expected Profit",
                 "Started",
                 "Matures",
@@ -2698,17 +2746,22 @@ async function reviewWithdrawal(withdrawal, decision) {
                 const plan = planMap.get(item.plan_id) || {};
 
                 const customer = [
-                  profile.full_name,
-                  profile.email
-                ].filter(Boolean).join(" · ") || shortId(item.user_id);
+  profile.full_name,
+  profile.email
+].filter(Boolean).join(" · ") || shortId(item.user_id);
+
+const durationDays = item.duration_days_snapshot;
+const durationLabel = durationDays == null || durationDays === ""
+  ? "-"
+  : `${durationDays} ${Number(durationDays) === 1 ? "Day" : "Days"}`;
 
                 return tr([
                   date(item.created_at),
                   customer,
                   profile.member_id || "-",
-                  plan.name || shortId(item.plan_id),
-                  money(item.principal, item.currency),
-                  money(item.expected_profit, item.currency),
+plan.name || shortId(item.plan_id),
+durationLabel,
+money(item.principal, item.currency),
                   date(item.started_at),
                   date(item.matures_at),
                   badge(item.status),
@@ -2908,24 +2961,36 @@ async function renderTeamManagement() {
     <form id="sdeAssignLeaderForm" style="display:grid;gap:14px;max-width:650px;">
 
       <div>
-        <label for="sdeLeaderTeam" style="display:block;margin-bottom:7px;color:#dce5f1;">
-          Select Team
-        </label>
-        <select id="sdeLeaderTeam" required
-          style="width:100%;padding:12px;border-radius:7px;border:1px solid #34445b;background:#07111f;color:#fff;">
-          <option value="">Loading teams...</option>
-        </select>
-      </div>
+  <label for="sdeLeaderTeam" style="display:block;margin-bottom:7px;color:#dce5f1;">
+    Select Team
+  </label>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+    <select id="sdeLeaderTeam" required
+      style="flex:1;min-width:220px;padding:12px;border-radius:7px;border:1px solid #34445b;background:#07111f;color:#fff;">
+      <option value="">Loading teams...</option>
+    </select>
+    <input id="sdeLeaderTeamSearch" type="search"
+      placeholder="Search team..."
+      autocomplete="off"
+      style="width:140px;padding:12px;border-radius:7px;border:1px solid #34445b;background:#07111f;color:#fff;box-sizing:border-box;">
+  </div>
+</div>
 
       <div>
-        <label for="sdeLeaderUser" style="display:block;margin-bottom:7px;color:#dce5f1;">
-          Select Team Leader
-        </label>
-        <select id="sdeLeaderUser" required
-          style="width:100%;padding:12px;border-radius:7px;border:1px solid #34445b;background:#07111f;color:#fff;">
-          <option value="">Loading users...</option>
-        </select>
-      </div>
+  <label for="sdeLeaderUser" style="display:block;margin-bottom:7px;color:#dce5f1;">
+    Select Team Leader
+  </label>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+    <select id="sdeLeaderUser" required
+      style="flex:1;min-width:220px;padding:12px;border-radius:7px;border:1px solid #34445b;background:#07111f;color:#fff;">
+      <option value="">Loading users...</option>
+    </select>
+    <input id="sdeLeaderUserSearch" type="search"
+      placeholder="Search leader..."
+      autocomplete="off"
+      style="width:140px;padding:12px;border-radius:7px;border:1px solid #34445b;background:#07111f;color:#fff;box-sizing:border-box;">
+  </div>
+</div>
 
       <p style="color:#9eacc0;font-size:12px;margin:0;">
         Users already assigned as customers cannot be assigned as team leaders.
@@ -2955,16 +3020,23 @@ async function renderTeamManagement() {
       style="display:grid;gap:14px;max-width:650px;">
 
       <div>
-        <label for="sdeCustomerTeam"
-          style="display:block;margin-bottom:7px;color:#dce5f1;">
-          Select Team
-        </label>
-        <select id="sdeCustomerTeam" required
-          style="width:100%;padding:12px;border-radius:7px;border:1px solid #34445b;background:#07111f;color:#fff;">
-          <option value="">Loading teams...</option>
-        </select>
-      </div>
+  <label for="sdeCustomerTeam"
+    style="display:block;margin-bottom:7px;color:#dce5f1;">
+    Select Team
+  </label>
 
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+    <select id="sdeCustomerTeam" required
+      style="flex:1;min-width:220px;padding:12px;border-radius:7px;border:1px solid #34445b;background:#07111f;color:#fff;">
+      <option value="">Loading teams...</option>
+    </select>
+
+    <input id="sdeCustomerTeamSearch" type="search"
+      placeholder="Search team..."
+      autocomplete="off"
+      style="width:140px;padding:12px;border-radius:7px;border:1px solid #34445b;background:#07111f;color:#fff;box-sizing:border-box;">
+  </div>
+</div>
       <div>
         <label for="sdeCustomerUser"
           style="display:block;margin-bottom:7px;color:#dce5f1;">
@@ -3046,8 +3118,35 @@ async function renderTeamManagement() {
   const leaderMessage = wrapper.querySelector("#sdeLeaderMessage");
   const teamSelect = wrapper.querySelector("#sdeLeaderTeam");
   const userSelect = wrapper.querySelector("#sdeLeaderUser");
+  const teamSearch = wrapper.querySelector("#sdeLeaderTeamSearch");
+const leaderSearch = wrapper.querySelector("#sdeLeaderUserSearch");
+
+function filterDropdown(select, searchInput) {
+  const term = searchInput.value.trim().toLowerCase();
+
+  Array.from(select.options).forEach(option => {
+    option.hidden =
+      Boolean(term) &&
+      option.value !== "" &&
+      !option.textContent.toLowerCase().includes(term);
+  });
+}
+
+teamSearch.addEventListener("input", () => {
+  filterDropdown(teamSelect, teamSearch);
+});
+
+leaderSearch.addEventListener("input", () => {
+  filterDropdown(userSelect, leaderSearch);
+});
   const customerForm = wrapper.querySelector("#sdeAssignCustomerForm");
 const customerTeamSelect = wrapper.querySelector("#sdeCustomerTeam");
+const customerTeamSearch =
+  wrapper.querySelector("#sdeCustomerTeamSearch");
+
+customerTeamSearch.addEventListener("input", () => {
+  filterDropdown(customerTeamSelect, customerTeamSearch);
+});
 const customerUserSelect = wrapper.querySelector("#sdeCustomerUser");
 const customerSearch = wrapper.querySelector("#sdeCustomerSearch");
 const customerMessage = wrapper.querySelector("#sdeCustomerMessage");
@@ -3413,6 +3512,7 @@ console.log("[Team Management] Started rendering assigned customers:", customerA
     if (teams.some(team => team.id === previousTeam)) {
       teamSelect.value = previousTeam;
     }
+    filterDropdown(teamSelect, teamSearch);
 
     // TEAM LEADER DROPDOWN
     const previousUser = userSelect.value;
@@ -3457,6 +3557,7 @@ console.log("[Team Management] Started rendering assigned customers:", customerA
   ) {
     userSelect.value = previousUser;
   }
+  filterDropdown(userSelect, leaderSearch);
 
   // CUSTOMER TEAM DROPDOWN
   const previousCustomerTeam = customerTeamSelect.value;
@@ -3475,6 +3576,7 @@ console.log("[Team Management] Started rendering assigned customers:", customerA
   if (teams.some(team => team.id === previousCustomerTeam)) {
     customerTeamSelect.value = previousCustomerTeam;
   }
+  filterDropdown(customerTeamSelect, customerTeamSearch);
 
   // CUSTOMER USER DROPDOWN
   const activeLeaderIds = new Set(
@@ -6631,20 +6733,210 @@ async function renderAddresses() {
 }
 
 
-      async function renderAudit() {
-        const rows = await query("admin_audit_log", "id,admin_id,action,entity_type,entity_id,details,created_at", {
-          order: "created_at", limit: 500
-        });
-        content.append(table(
-          ["Date", "Admin", "Action", "Entity type", "Entity ID", "Details"],
-          rows,
-          (a) => tr([
-            date(a.created_at), shortId(a.admin_id), a.action,
-            a.entity_type, shortId(a.entity_id),
-            a.details ? JSON.stringify(a.details) : "\u2014"
-          ])
-        ));
+      
+async function renderAudit() {
+  const rows = await query(
+    "admin_audit_log",
+    "id,admin_id,action,entity_type,entity_id,details,created_at",
+    {
+      order: "created_at",
+      limit: 500
+    }
+  );
+
+  // Collect all admin and customer IDs.
+  const userIds = new Set();
+
+  rows.forEach(row => {
+    if (row.admin_id) userIds.add(row.admin_id);
+
+    const details = typeof row.details === "string"
+      ? (() => {
+          try { return JSON.parse(row.details); }
+          catch { return {}; }
+        })()
+      : (row.details || {});
+
+    [
+      details.user_id,
+      details.customer_id
+    ].forEach(id => {
+      if (id) userIds.add(id);
+    });
+  });
+
+  // Load readable customer/admin information.
+  const profiles = userIds.size
+    ? await query(
+        "profiles",
+        "id,member_id,full_name,email",
+        {
+          in: ["id", [...userIds]],
+          limit: 1000
+        }
+      )
+    : [];
+
+  const profileMap = new Map(
+    profiles.map(profile => [profile.id, profile])
+  );
+
+  function profileLabel(userId) {
+    const profile = profileMap.get(userId);
+
+    if (!profile) return shortId(userId);
+
+    const name = profile.full_name || profile.email || "Unnamed User";
+    const memberId = profile.member_id
+      ? "Member ID: " + profile.member_id
+      : "Member ID unavailable";
+
+    return name + " (" + memberId + ")";
+  }
+
+  function readDetails(row) {
+    if (!row.details) return {};
+
+    if (typeof row.details === "string") {
+      try {
+        return JSON.parse(row.details);
+      } catch {
+        return {};
       }
+    }
+
+    return row.details;
+  }
+
+  function describeActivity(row, d) {
+    const customerId = d.customer_id || d.user_id || row.entity_id;
+    const customer = profileLabel(customerId);
+
+    switch (row.action) {
+      case "manual_usdt_credit":
+        return [
+          "Credited " + Number(d.amount || 0).toLocaleString() +
+            " " + (d.currency || "USDT") + " to " + customer + ".",
+          d.bank_reference
+            ? "Payment reference: " + d.bank_reference
+            : ""
+        ].filter(Boolean).join(" ");
+
+      case "team_trade_control_updated": {
+        const previous = d.previous_settings || {};
+        const current = d.new_settings || {};
+
+        return [
+          "Customer: " + customer,
+          "Trading: " +
+            (previous.enabled === undefined
+              ? "Not previously configured"
+              : previous.enabled ? "Enabled" : "Disabled") +
+            " → " +
+            (current.enabled === undefined
+              ? "Not specified"
+              : current.enabled ? "Enabled" : "Disabled"),
+          "Win percentage: " +
+            (previous.win_percentage ?? "Not set") + "% → " +
+            (current.win_percentage ?? "Not set") + "%"
+        ].join(" | ");
+      }
+
+      case "trading_restricted":
+        return "Trading restricted for " + customer +
+          (d.reason ? ". Reason: " + d.reason : ".");
+
+      case "trading_restored":
+        return "Trading access restored for " + customer + ".";
+
+      case "team_customer_assigned":
+        return customer + " assigned to " +
+          (d.team_name || "a team") +
+          (d.previous_team_id ? ". Previously assigned to another team." : ".");
+
+      case "team_customer_removed":
+        return customer + " removed from " +
+          (d.team_name || "a team") + ".";
+
+      case "team_leader_assigned":
+        return customer + " appointed as leader of " +
+          (d.team_name || "a team") + ".";
+
+      case "team_leader_removed":
+        return customer + " removed as leader of " +
+          (d.team_name || "a team") + ".";
+
+      case "team_created":
+        return "Created team: " + (d.team_name || "Unnamed team") +
+          (d.description ? ". Description: " + d.description : ".");
+
+      case "team_deactivated":
+        return "Team " + (d.team_name || "Unnamed team") +
+          (d.new_status === false ? " deactivated." : " status updated.");
+
+      default:
+        return "Additional information: " +
+          (Object.keys(d).length
+            ? Object.entries(d)
+                .map(([key, value]) => {
+                  const readableKey = key
+                    .replaceAll("_", " ")
+                    .replace(/\b\w/g, char => char.toUpperCase());
+
+                  return readableKey + ": " +
+                    (typeof value === "object" && value !== null
+                      ? JSON.stringify(value)
+                      : String(value));
+                })
+                .join(" | ")
+            : "No additional details recorded.");
+    }
+  }
+
+  function activityName(action) {
+    const names = {
+      manual_usdt_credit: "USDT Wallet Credit",
+      team_trade_control_updated: "Trading Settings Updated",
+      trading_restricted: "Trading Restricted",
+      trading_restored: "Trading Restored",
+      team_customer_assigned: "Customer Assigned to Team",
+      team_customer_removed: "Customer Removed from Team",
+      team_leader_assigned: "Team Leader Assigned",
+      team_leader_removed: "Team Leader Removed",
+      team_created: "Team Created",
+      team_deactivated: "Team Deactivated"
+    };
+
+    return names[action] ||
+      String(action || "Activity").replaceAll("_", " ")
+        .replace(/\b\w/g, char => char.toUpperCase());
+  }
+
+  const heading = el("div", undefined, "toolbar");
+  heading.append(
+    el("p", "A clear record of administrative actions, account changes and team activities.", "muted")
+  );
+
+  const readableRows = rows.map(row => {
+    const details = readDetails(row);
+
+    return tr([
+      date(row.created_at),
+      profileLabel(row.admin_id),
+      activityName(row.action),
+      describeActivity(row, details)
+    ]);
+  });
+
+  const logTable = table(
+    ["Date & Time", "Admin", "Activity", "Description"],
+    readableRows,
+    row => row
+  );
+
+  content.append(heading, logTable);
+}
+
 
       $("toggleAdminPassword").addEventListener("click", () => {
         const passwordInput = $("loginPassword");

@@ -402,6 +402,121 @@
     }
 
     .assets-info a:hover { text-decoration: underline; }
+    /* Recent Wallet Activity */
+.recent-activity-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 220px;
+}
+
+.recent-activity-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.recent-activity-heading h2 {
+  margin-bottom: 7px;
+}
+
+.recent-activity-icon {
+  width: 35px;
+  height: 35px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: rgba(220,181,93,.12);
+  color: #f0d58c;
+  font-size: 21px;
+}
+
+.recent-activity-list {
+  display: grid;
+  gap: 0;
+  margin: 8px 0 15px;
+}
+
+.recent-activity-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+
+.recent-activity-item:last-child {
+  border-bottom: 0;
+}
+
+.recent-activity-main {
+  min-width: 0;
+}
+
+.recent-activity-type {
+  color: #f5f7fb;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+
+.recent-activity-date {
+  color: #899bb2;
+  font-size: 10px;
+}
+
+.recent-activity-right {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.recent-activity-amount {
+  color: #f5f7fb;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+
+.recent-activity-status {
+  display: inline-block;
+  padding: 3px 7px;
+  border-radius: 20px;
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: capitalize;
+  background: rgba(169,184,204,.10);
+  color: #a9b8cc;
+}
+
+.recent-activity-status.completed {
+  background: rgba(46,204,113,.12);
+  color: #55d99a;
+}
+
+.recent-activity-status.pending {
+  background: rgba(241,196,15,.12);
+  color: #f0d58c;
+}
+
+.recent-activity-status.rejected {
+  background: rgba(231,76,60,.12);
+  color: #ff8585;
+}
+
+.recent-activity-empty {
+  padding: 22px 5px;
+  text-align: center;
+  color: #899bb2;
+  font-size: 12px;
+}
+
+.recent-activity-link {
+  align-self: flex-start;
+  margin-top: auto;
+}
 
     .assets-summary-list {
       display: grid;
@@ -1107,18 +1222,27 @@ header.site-header .header-actions [hidden] {
               </button>
             </div>
 
-            <div class="assets-card assets-disabled-card">
-              <h2>Swap Assets</h2>
-              <p class="assets-info">
-                Asset conversion is not currently connected to a verified
-                swap service. Swap functionality will be available once
-                the backend supports it.
-              </p>
+            <div class="assets-card recent-activity-card">
+  <div class="recent-activity-heading">
+    <div>
+      <h2>Recent Wallet Activity</h2>
+      <p class="assets-info">
+        Your latest wallet transactions and their current status.
+      </p>
+    </div>
+    <span class="recent-activity-icon">↗</span>
+  </div>
 
-              <button class="assets-button secondary" disabled>
-                Swap unavailable
-              </button>
-            </div>
+  <div id="recentActivityList" class="recent-activity-list">
+    <div class="recent-activity-empty">Loading wallet activity...</div>
+  </div>
+
+  <button class="assets-button secondary recent-activity-link"
+          type="button"
+          data-open-tab="history">
+    View All Activity <span>→</span>
+  </button>
+</div>
 
           </div>
 
@@ -1853,8 +1977,135 @@ function getMiningCompanyName(planId) {
           `;
         }).join("");
       }
+function renderRecentActivity() {
+  const container = $("recentActivityList");
 
+  if (!container) return;
+
+  const transactions = (state.transactions || []).slice(0, 3);
+
+  if (!transactions.length) {
+    container.innerHTML = `
+      <div class="recent-activity-empty">
+        No wallet activity yet.<br>
+        Your transactions will appear here.
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = transactions.map((item) => {
+    const status = String(item.status || "unknown").toLowerCase();
+
+    const statusClass = ["completed", "pending", "rejected"].includes(status)
+      ? status
+      : "other";
+
+    const date = item.created_at
+      ? new Date(item.created_at).toLocaleDateString(undefined, {
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        })
+      : "Date unavailable";
+
+    const wallet = walletById(item.wallet_id);
+
+    const walletName = wallet
+      ? wallet.wallet_type.charAt(0).toUpperCase() +
+        wallet.wallet_type.slice(1)
+      : "Wallet";
+
+    return `
+      <div class="recent-activity-item">
+        <div class="recent-activity-main">
+          <div class="recent-activity-type">
+            ${escapeHTML(readableType(item.transaction_type))}
+          </div>
+          <div class="recent-activity-date">
+            ${escapeHTML(walletName)} · ${escapeHTML(date)}
+          </div>
+        </div>
+
+        <div class="recent-activity-right">
+          <div class="recent-activity-amount">
+            ${escapeHTML(money(item.amount, 8))}
+            ${escapeHTML(item.currency || "")}
+          </div>
+          <span class="recent-activity-status ${statusClass}">
+            ${escapeHTML(status)}
+          </span>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
       async function loadWallets() {
+        function renderRecentActivity() {
+  const container = $("recentActivityList");
+
+  if (!container) return;
+
+  const transactions = state.transactions.slice(0, 3);
+
+  if (!transactions.length) {
+    container.innerHTML = `
+      <div class="recent-activity-empty">
+        No wallet activity yet.<br>
+        Your transactions will appear here.
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = transactions.map((item) => {
+    const status = String(item.status || "unknown").toLowerCase();
+
+    const statusClass = ["completed", "pending", "rejected"].includes(status)
+      ? status
+      : "other";
+
+    const date = item.created_at
+      ? new Date(item.created_at).toLocaleDateString(undefined, {
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        })
+      : "Date unavailable";
+
+    const wallet = walletById(item.wallet_id);
+
+    const walletName = wallet
+      ? wallet.wallet_type.charAt(0).toUpperCase() +
+        wallet.wallet_type.slice(1)
+      : "Wallet";
+
+    const currency = escapeHTML(item.currency || "");
+
+    return `
+      <div class="recent-activity-item">
+        <div class="recent-activity-main">
+          <div class="recent-activity-type">
+            ${escapeHTML(readableType(item.transaction_type))}
+          </div>
+          <div class="recent-activity-date">
+            ${escapeHTML(walletName)} · ${escapeHTML(date)}
+          </div>
+        </div>
+
+        <div class="recent-activity-right">
+          <div class="recent-activity-amount">
+            ${escapeHTML(money(item.amount, 8))}
+            ${currency}
+          </div>
+          <span class="recent-activity-status ${statusClass}">
+            ${escapeHTML(status)}
+          </span>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
         const { data, error } = await state.client
           .from("wallets")
           .select("id, wallet_type, currency, balance, updated_at")
@@ -1962,9 +2213,10 @@ function getMiningCompanyName(planId) {
         });
 
         renderOverview();
-        renderMining();
-        renderHistory();
-        updateAvailableBalance();
+renderMining();
+renderHistory();
+renderRecentActivity();
+updateAvailableBalance();
       }
 
       function updateAvailableBalance() {
@@ -2726,7 +2978,7 @@ function getMiningCompanyName(planId) {
   </div>
 
   <div class="sde-footer-bottom">
-    <span>&#169; 2026 SDE Core. All rights reserved.</span>
+    <span>&#169; 2018 SDE Core. All rights reserved.</span>
     <span>Market information &#183; Updates periodically</span>
   </div>
 </footer>

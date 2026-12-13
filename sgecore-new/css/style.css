@@ -139,13 +139,7 @@ section {
 }
 
 /* 3. HEADER & NAVIGATION
-   Actual HTML:
-   .site-header
-     â””â”€â”€ .topbar-inner
-          â”œâ”€â”€ .brand
-          â”œâ”€â”€ .main-nav
-          â”œâ”€â”€ .header-actions
-          â””â”€â”€ .menu-toggle
+   Actual HTML: .site-header
 */
 .site-header {
   position: sticky;
@@ -259,7 +253,8 @@ section {
 
 .main-nav a:hover::after,
 .main-nav a.active::after {
-  transform: scaleX(1);
+    transform: scaleX(0) !important;
+    opacity: 0 !important;
 }
 
 .header-actions {
@@ -4772,4 +4767,92 @@ header.site-header .header-actions [hidden] {
     flex-basis: 36px !important;
   }
 }
+/* SDE CORE - REMOVE ACTIVE MENU UNDERLINE ONLY */
+header.site-header .main-nav > a::before,
+header.site-header .main-nav > a::after {
+  display: none !important;
+  content: none !important;
+  opacity: 0 !important;
+}
 
+header.site-header .main-nav > a,
+header.site-header .main-nav > a:hover,
+header.site-header .main-nav > a:focus,
+header.site-header .main-nav > a.active,
+header.site-header .main-nav > a[aria-current="page"] {
+  text-decoration: none !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+
+/* SDE CORE - REMOVE NAVIGATION UNDERLINE ONLY */
+header.site-header .main-nav > a::before,
+header.site-header .main-nav > a::after,
+header.site-header .main-nav a::before,
+header.site-header .main-nav a::after {
+    content: none !important;
+    display: none !important;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+header.site-header .main-nav > a,
+header.site-header .main-nav > a:hover,
+header.site-header .main-nav > a.active,
+header.site-header .main-nav > a[aria-current="page"] {
+    text-decoration: none !important;
+    border-bottom: 0 !important;
+    box-shadow: none !important;
+    background-image: none !important;
+}
+
+
+/* SDE CORE - GLOBAL ACTIVE MENU UNDERLINE REMOVAL */
+.site-header .main-nav a.active,
+.site-header .main-nav a[aria-current="page"] {
+    text-decoration: none !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
+    background-image: none !important;
+}
+
+.site-header .main-nav a.active::before,
+.site-header .main-nav a.active::after,
+.site-header .main-nav a[aria-current="page"]::before,
+.site-header .main-nav a[aria-current="page"]::after {
+    content: none !important;
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+/* SDE CORE - REMOVE GOLD ACTIVE MENU LINE */
+.site-header .main-nav a.active::after,
+.site-header .main-nav a[aria-current="page"]::after {
+    content: none !important;
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    background: transparent !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    transform: none !important;
+}
+
+
+/* FINAL FIX - REMOVE MENU UNDERLINE ON ALL PAGES */
+.main-nav a:hover::after,
+.main-nav a.active::after,
+.main-nav a[aria-current="page"]::after {
+    content: none !important;
+    display: none !important;
+    transform: scaleX(0) !important;
+    width: 0 !important;
+    height: 0 !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    background: transparent !important;
+}
