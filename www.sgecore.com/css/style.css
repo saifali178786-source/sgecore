@@ -1077,3 +1077,26 @@ button {
   background: #f0d58c;
   color: #07111f;
 }
+
+/* SDE CORE - REMOVE NAVIGATION UNDERLINE ONLY */
+header.site-header .main-nav > a::before,
+header.site-header .main-nav > a::after,
+header.site-header .main-nav a::before,
+header.site-header .main-nav a::after {
+    content: none !important;
+    display: none !important;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+header.site-header .main-nav > a,
+header.site-header .main-nav > a:hover,
+header.site-header .main-nav > a.active,
+header.site-header .main-nav > a[aria-current="page"] {
+    text-decoration: none !important;
+    border-bottom: 0 !important;
+    box-shadow: none !important;
+    background-image: none !important;
+}
+

@@ -425,9 +425,7 @@
   <section class="team-card">
     <div class="team-label">Your assigned team</div>
     <div class="team-name" id="teamName">Loading team...</div>
-    <div class="team-description" id="teamDescription">
-      Retrieving your team information.
-    </div>
+    
   </section>
 
   <section class="stats">
@@ -613,7 +611,7 @@ if (leaderEmail) {
   async function loadTeam() {
     const { data, error } = await client
       .from("teams")
-      .select("id,team_name,description,is_active")
+      .select("id,team_name,is_active")
       .eq("id", state.teamId)
       .eq("is_active", true)
       .maybeSingle();
@@ -629,8 +627,7 @@ if (leaderEmail) {
     state.team = data;
 
     $("teamName").textContent = data.team_name || "Your Team";
-    $("teamDescription").textContent =
-      data.description || "No team description has been added.";
+    
   }
 
   async function loadTeamSettings() {

@@ -1118,14 +1118,66 @@ applyKycFilter();
 
       async function showCustomer(profile) {
         try {
-          const [wallets, transactions, investments, deposits, withdrawals, restrictionRows] = await Promise.all([
-            query("wallets", "id,user_id,wallet_type,currency,balance,created_at,updated_at", { eq: ["user_id", profile.id], limit: 100 }),
-            query("wallet_transactions", "id,transaction_type,amount,currency,status,description,reference_id,created_at", { eq: ["user_id", profile.id], order: "created_at", limit: 100 }),
-            query("investments", "id,plan_id,principal,currency,status,created_at", { eq: ["user_id", profile.id], order: "created_at", limit: 100 }),
-            query("deposit_requests", "id,method,currency,network,amount,status,created_at", { eq: ["user_id", profile.id], order: "created_at", limit: 100 }),
-            query("withdrawal_requests", "id,currency,network,amount,fee,status,created_at", { eq: ["user_id", profile.id], order: "created_at", limit: 100 }),
-            query("user_trading_restrictions", "user_id,is_restricted,reason,updated_by,updated_at", { eq: ["user_id", profile.id], limit: 1 })
-          ]);
+          
+const [
+  wallets,
+  transactions,
+  investments,
+  deposits,
+  withdrawals,
+  restrictionRows,
+  adminAssignmentRows,
+  teamMemberRows
+] = await Promise.all([
+  query("wallets", "id,user_id,wallet_type,currency,balance,created_at,updated_at", {
+    eq: ["user_id", profile.id], limit: 100
+  }),
+  query("wallet_transactions", "id,transaction_type,amount,currency,status,description,reference_id,created_at", {
+    eq: ["user_id", profile.id], order: "created_at", limit: 100
+  }),
+  query("investments", "id,plan_id,principal,currency,status,created_at", {
+    eq: ["user_id", profile.id], order: "created_at", limit: 100
+  }),
+  query("deposit_requests", "id,method,currency,network,amount,status,created_at", {
+    eq: ["user_id", profile.id], order: "created_at", limit: 100
+  }),
+  query("withdrawal_requests", "id,currency,network,amount,fee,status,created_at", {
+    eq: ["user_id", profile.id], order: "created_at", limit: 100
+  }),
+  query("user_trading_restrictions", "user_id,is_restricted,reason,updated_by,updated_at", {
+    eq: ["user_id", profile.id], limit: 1
+  }),
+  query("customer_admin_assignments", "customer_id,assigned_employee_id,internal_note,updated_by,updated_at", {
+    eq: ["customer_id", profile.id], limit: 1
+  }),
+  query("team_members", "user_id,member_role,is_active", { limit: 1000 })
+]);
+
+const adminAssignment = adminAssignmentRows[0] || {};
+
+const activeEmployeeIds = [
+  ...new Set(
+    teamMemberRows
+      .filter(member => member.is_active !== false)
+      .map(member => member.user_id)
+      .filter(Boolean)
+  )
+];
+
+const employeeIdsToLoad = [
+  ...new Set([
+    ...activeEmployeeIds,
+    adminAssignment.assigned_employee_id
+  ].filter(Boolean))
+];
+
+const employeeProfiles = employeeIdsToLoad.length
+  ? await query("profiles", "id,full_name,email", {
+      in: ["id", employeeIdsToLoad],
+      limit: 1000
+    })
+  : [];
+
 
           clear(content);
           const top = el("div", undefined, "page-head");
@@ -1146,6 +1198,104 @@ applyKycFilter();
             loadPage("manualcredit", profile.id);
           }, "primary"));
           content.append(details);
+
+          // Customer employee assignment and private admin note
+          const assignmentCard = el("div", undefined, "card");
+          assignmentCard.append(el("h2", "Customer Assignment"));
+
+          const employeeLabel = el("label", "Assigned Employee");
+          employeeLabel.style.cssText = "display:block;margin-bottom:8px;font-weight:600;";
+
+          const employeeSelect = document.createElement("select");
+          employeeSelect.style.cssText =
+            "width:100%;padding:12px;margin-bottom:18px;border-radius:8px;border:1px solid rgba(217,180,93,.5);background:#0c192a;color:#f5f7fb;";
+
+          const emptyOption = document.createElement("option");
+          emptyOption.value = "";
+          emptyOption.textContent = "Not assigned";
+          employeeSelect.append(emptyOption);
+
+          const activeEmployees = new Set(activeEmployeeIds);
+
+          employeeProfiles.forEach(employee => {
+            const isActive = activeEmployees.has(employee.id);
+            const isCurrent = employee.id === adminAssignment.assigned_employee_id;
+
+            if (!isActive && !isCurrent) return;
+
+            const option = document.createElement("option");
+            option.value = employee.id;
+
+            const role = teamMemberRows.find(
+              member => member.user_id === employee.id && member.is_active !== false
+            )?.member_role;
+
+            option.textContent =
+              (employee.full_name || employee.email || shortId(employee.id)) +
+              (role ? " — " + role.replace(/_/g, " ") : "") +
+              (!isActive ? " (inactive)" : "");
+
+            employeeSelect.append(option);
+          });
+
+          employeeSelect.value = adminAssignment.assigned_employee_id || "";
+
+          assignmentCard.append(employeeLabel, employeeSelect);
+
+          const noteLabel = el("label", "Internal Admin Note");
+          noteLabel.style.cssText = "display:block;margin-bottom:8px;font-weight:600;";
+
+          const noteInput = document.createElement("textarea");
+          noteInput.rows = 5;
+          noteInput.maxLength = 10000;
+          noteInput.placeholder = "Write private notes about this customer...";
+          noteInput.value = adminAssignment.internal_note || "";
+          noteInput.style.cssText =
+            "width:100%;box-sizing:border-box;padding:12px;border-radius:8px;border:1px solid rgba(217,180,93,.5);background:#0c192a;color:#f5f7fb;resize:vertical;margin-bottom:16px;";
+
+          assignmentCard.append(noteLabel, noteInput);
+
+          const saveAssignmentButton = button(
+            "Save Changes",
+            async () => {
+              try {
+                saveAssignmentButton.disabled = true;
+
+                const { error } = await sgecoreSupabase
+                  .from("customer_admin_assignments")
+                  .upsert({
+                    customer_id: profile.id,
+                    assigned_employee_id: employeeSelect.value || null,
+                    internal_note: noteInput.value,
+                    updated_by: state.user.id,
+                    updated_at: new Date().toISOString()
+                  }, {
+                    onConflict: "customer_id"
+                  });
+
+                if (error) throw error;
+
+                message(
+                  "globalMessage",
+                  "Customer assignment and note saved successfully.",
+                  "success"
+                );
+              } catch (error) {
+                message(
+                  "globalMessage",
+                  error.message || "Unable to save changes.",
+                  "error"
+                );
+              } finally {
+                saveAssignmentButton.disabled = false;
+              }
+            },
+            "primary"
+          );
+
+          assignmentCard.append(saveAssignmentButton);
+          content.append(assignmentCard);
+
 
           // Trading access controls for this customer
           const restriction = restrictionRows[0] || null;
@@ -3248,7 +3398,7 @@ let eligibleCustomers = [];
       select.disabled = true;
     });
 
-    let teamResult, profileResult, customerResult, memberResult;
+    let teamResult, descriptionResult, profileResult, customerResult, memberResult;
 
     const runTeamQuery = (name, request) => {
       console.info("[Team Management] Started:", name);
@@ -3269,12 +3419,30 @@ let eligibleCustomers = [];
     };
 
     try {
-      const results = await Promise.all([
-      runTeamQuery("Teams", sgecoreSupabase.from("teams").select("*")),
-      runTeamQuery("Profiles", sgecoreSupabase.from("profiles").select("id, full_name, email, member_id")),
-      runTeamQuery("Team customers", sgecoreSupabase.from("team_customers").select("user_id, team_id")),
-      runTeamQuery("Team members", sgecoreSupabase.from("team_members").select("user_id, team_id, member_role, is_active"))
-    ]);
+            const results = await Promise.all([
+        runTeamQuery(
+          "Teams",
+          sgecoreSupabase
+            .from("teams")
+            .select("id,team_name,is_active,created_at,updated_at,created_by")
+        ),
+        runTeamQuery(
+          "Team descriptions",
+          sgecoreSupabase.rpc("sde_admin_get_team_descriptions")
+        ),
+        runTeamQuery(
+          "Profiles",
+          sgecoreSupabase.from("profiles").select("id, full_name, email, member_id")
+        ),
+        runTeamQuery(
+          "Team customers",
+          sgecoreSupabase.from("team_customers").select("user_id, team_id")
+        ),
+        runTeamQuery(
+          "Team members",
+          sgecoreSupabase.from("team_members").select("user_id, team_id, member_role, is_active")
+        )
+      ]);
       // Ignore results from an older or no-longer-visible Team Management page.
       if (
         thisRenderVersion !== sdeTeamManagementRenderVersion ||
@@ -3282,8 +3450,9 @@ let eligibleCustomers = [];
       ) {
         return false;
       }
-      const queryNames = [
+            const queryNames = [
         "Teams",
+        "Team descriptions",
         "Profiles",
         "Team customers",
         "Team members"
@@ -3298,14 +3467,26 @@ let eligibleCustomers = [];
         );
       }
 
-      [
+            [
         teamResult,
+        descriptionResult,
         profileResult,
         customerResult,
         memberResult
       ] = results;
 
-      allTeams = teamResult.data || [];
+      const descriptionsByTeam = new Map(
+        (descriptionResult.data || []).map(item => [
+          item.team_id,
+          item.description
+        ])
+      );
+
+      allTeams = (teamResult.data || []).map(team => ({
+        ...team,
+        description: descriptionsByTeam.get(team.id) || null
+      }));
+
       teams = allTeams.filter(team => team.is_active !== false);
       profiles = profileResult.data || [];
       customerAssignments = customerResult.data || [];
@@ -3720,6 +3901,48 @@ console.log("[Team Management] Customer dropdown rendered");
         const actionGroup = document.createElement("div");
         actionGroup.style.cssText =
           "display:flex;gap:8px;flex-wrap:wrap;";
+                  // Admin-only description editor for active and deactivated teams.
+        const editDescriptionButton = document.createElement("button");
+        editDescriptionButton.type = "button";
+        editDescriptionButton.textContent = "Edit Description";
+        editDescriptionButton.style.cssText =
+          "padding:7px 13px;border:1px solid #d9b45d;border-radius:6px;background:#302817;color:#f0d58c;cursor:pointer;font-weight:600;white-space:nowrap;";
+
+        editDescriptionButton.addEventListener("click", async () => {
+          const nextDescription = prompt(
+            `Edit description for "${team.team_name}":`,
+            team.description || ""
+          );
+
+          if (nextDescription === null) return;
+
+          editDescriptionButton.disabled = true;
+          editDescriptionButton.textContent = "Saving...";
+
+          try {
+            const { data, error } = await sgecoreSupabase.rpc(
+              "sde_admin_update_team_description",
+              {
+                p_team_id: team.id,
+                p_description: nextDescription.trim() || null
+              }
+            );
+
+            if (error) throw error;
+            if (data && data.success === false) {
+              throw new Error("Description update was not completed.");
+            }
+
+            alert("Team description updated successfully.");
+            await loadTeams();
+          } catch (error) {
+            alert("Unable to update description: " + error.message);
+            editDescriptionButton.disabled = false;
+            editDescriptionButton.textContent = "Edit Description";
+          }
+        });
+
+        actionGroup.append(editDescriptionButton);
 
         if (teamView === "active") {
 
