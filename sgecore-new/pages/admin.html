@@ -332,7 +332,331 @@
       .page-head { flex-direction: column; }
       .detail-list { grid-template-columns: 105px minmax(0,1fr); }
     }
-  </style>
+  
+    /* SDE ADMIN MOBILE RESPONSIVE FIX */
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    #appScreen,
+    .layout,
+    main,
+    #pageContent {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .table-wrap {
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 700px) {
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        padding: 12px;
+      }
+
+      header > div:first-child {
+        min-width: 0;
+      }
+
+      .brand {
+        font-size: 20px;
+      }
+
+      .header-right {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      #adminEmail {
+        overflow-wrap: anywhere;
+        min-width: 0;
+      }
+
+      #logoutButton {
+        min-height: 42px;
+      }
+
+      .layout {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      aside#navigation {
+        display: grid;
+        grid-auto-flow: column;
+        grid-template-rows: repeat(2, minmax(44px, auto));
+        grid-auto-columns: minmax(130px, 42vw);
+        gap: 6px;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 10px;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+      }
+
+      .nav-button {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        width: 100%;
+        min-height: 44px;
+        margin: 0;
+        padding: 9px 11px;
+        text-align: left;
+        white-space: normal;
+        line-height: 1.3;
+        font-size: 12px;
+      }
+
+      main {
+        width: 100%;
+        min-width: 0;
+        padding: 12px;
+      }
+
+      .page-head {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .page-head button {
+        width: 100%;
+        min-height: 44px;
+      }
+
+      h1 {
+        font-size: 22px;
+        overflow-wrap: anywhere;
+      }
+
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+      }
+
+      .card {
+        min-width: 0;
+        padding: 12px;
+      }
+
+      .stat-value {
+        font-size: 18px;
+        overflow-wrap: anywhere;
+      }
+
+      .two-col {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .toolbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .toolbar input,
+      .toolbar select {
+        width: 100%;
+        max-width: none;
+        min-height: 44px;
+      }
+
+      input, select, textarea {
+        min-width: 0;
+        font-size: 16px;
+      }
+
+      button {
+        min-height: 40px;
+        max-width: 100%;
+      }
+
+      .actions {
+        gap: 7px;
+      }
+
+      .actions button {
+        min-height: 40px;
+        padding: 8px 10px;
+      }
+
+      .detail-list {
+        grid-template-columns: minmax(90px, 0.8fr) minmax(0, 1.2fr);
+        overflow-wrap: anywhere;
+      }
+
+      .login-card {
+        padding: 22px 16px;
+      }
+
+      /* Team customer popup */
+      div[style*="position:fixed"][style*="z-index:99999"] {
+        padding: 10px !important;
+        align-items: center !important;
+      }
+
+      div[style*="position:fixed"][style*="z-index:99999"] > div {
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: 85vh !important;
+        overflow: auto !important;
+        padding: 14px !important;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      aside#navigation {
+        grid-auto-columns: 145px;
+      }
+
+      main {
+        padding: 10px;
+      }
+    }
+
+  
+    /* SDE COMPACT MOBILE DESIGN */
+    @media (max-width: 700px) {
+
+      header {
+        padding: 9px 12px !important;
+        gap: 6px !important;
+      }
+
+      .brand {
+        font-size: 18px !important;
+        letter-spacing: 1.5px;
+      }
+
+      header .muted.small {
+        font-size: 10px !important;
+      }
+
+      .header-right {
+        gap: 7px !important;
+      }
+
+      #adminEmail {
+        font-size: 10px !important;
+      }
+
+      #logoutButton {
+        min-height: 36px !important;
+        padding: 7px 12px !important;
+        font-size: 12px !important;
+      }
+
+      aside#navigation {
+        grid-auto-flow: column !important;
+        grid-template-rows: minmax(38px, auto) !important;
+        grid-auto-columns: max-content !important;
+        padding: 7px 9px !important;
+        gap: 6px !important;
+      }
+
+      .nav-button {
+        width: auto !important;
+        min-height: 36px !important;
+        padding: 7px 10px !important;
+        font-size: 11px !important;
+        white-space: nowrap !important;
+        line-height: 1.2 !important;
+      }
+
+      main {
+        padding: 10px !important;
+      }
+
+      .page-head {
+        gap: 8px !important;
+        margin-bottom: 11px !important;
+      }
+
+      h1 {
+        font-size: 20px !important;
+      }
+
+      .page-head button {
+        min-height: 36px !important;
+        padding: 8px 12px !important;
+        font-size: 12px !important;
+      }
+
+      .grid {
+        gap: 8px !important;
+      }
+
+      .grid .card,
+      .card {
+        padding: 10px !important;
+        border-radius: 12px !important;
+      }
+
+      .stat-value {
+        font-size: 15px !important;
+        line-height: 1.3 !important;
+        overflow-wrap: anywhere !important;
+      }
+
+      .card .muted,
+      .card .small {
+        font-size: 10px !important;
+        line-height: 1.35 !important;
+      }
+
+      .two-col {
+        gap: 10px !important;
+      }
+
+      .actions {
+        gap: 6px !important;
+      }
+
+      .actions button,
+      .card button {
+        min-height: 34px !important;
+        padding: 7px 9px !important;
+        font-size: 11px !important;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .grid {
+        gap: 7px !important;
+      }
+
+      .grid .card,
+      .card {
+        padding: 8px !important;
+      }
+
+      .stat-value {
+        font-size: 14px !important;
+      }
+    }
+</style>
 <link rel="icon" type="image/png" href="/assets/images/sde-mining-logo.png">
 <link rel="shortcut icon" type="image/png" href="/assets/images/sde-mining-logo.png">
 <link rel="apple-touch-icon" href="/assets/images/sde-mining-logo.png">
@@ -7486,6 +7810,8 @@ async function renderAudit() {
   <script src="../js/support-notifications.js"></script>
 </body>
 </html>
+
+
 
 
 
