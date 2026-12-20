@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -1114,10 +1114,88 @@ header.site-header .header-actions [hidden] {
     height: calc(42vh + 45px) !important;
   }
 }
-/* SDE SIX COLUMN TRADE HISTORY FIX */
-.history-grid,
+/* SDE TRADE HISTORY - PRECISE COLUMN ALIGNMENT */
+.history-column-head,
+.history-grid {
+  display: grid;
+  width: 100%;
+  box-sizing: border-box;
+  grid-template-columns:
+    minmax(0, 1.25fr)
+    minmax(0, 1.55fr)
+    minmax(0, .9fr)
+    minmax(0, 1.05fr)
+    minmax(0, 1.05fr)
+    minmax(0, .8fr);
+  column-gap: 12px;
+  align-items: center;
+}
+
+.history-column-head > span,
+.history-grid > .history-cell {
+  min-width: 0;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+@media (max-width: 650px) {
+  .history-grid,
+  .history-column-head {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 13px;
+  }
+
+  .history-cell:first-child,
+  .history-column-head span:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* SDE TRADE HISTORY - FINAL HEADER AND ROW ALIGNMENT */
+.history-column-head,
+.history-grid {
+  display: grid !important;
+  width: 100%;
+  box-sizing: border-box;
+  grid-template-columns:
+    minmax(150px, 1.3fr)
+    minmax(220px, 1.6fr)
+    minmax(120px, 1fr)
+    minmax(135px, 1.1fr)
+    minmax(150px, 1.2fr)
+    minmax(100px, .8fr) !important;
+  column-gap: 12px;
+  align-items: center;
+}
+
+.history-list {
+  scrollbar-gutter: stable;
+}
+
 .history-column-head {
-  grid-template-columns: 1.25fr 1.35fr .9fr 1fr 1fr .8fr !important;
+  padding-right: 14px !important;
+}
+
+.history-column-head > span,
+.history-grid > .history-cell {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.history-column-head > span:first-child,
+.history-grid > .history-cell:first-child {
+  text-align: left !important;
+}
+
+.history-column-head > span:not(:first-child),
+.history-grid > .history-cell:not(:first-child),
+.history-grid > .history-cell:not(:first-child) .history-value {
+  text-align: center !important;
+}
+
+.history-grid > .history-cell:not(:first-child) .history-value {
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 @media (max-width: 650px) {
@@ -1131,7 +1209,67 @@ header.site-header .header-actions [hidden] {
     grid-column: 1 / -1;
   }
 }
-/* SDE TRADING PERFORMANCE PANEL */
+
+/* SDE TRADING PERFORMANCE PANEL *//* SDE TRADING PERFORMANCE PANEL *//* SDE TRADE HISTORY - FINAL HEADER AND ROW ALIGNMENT */
+.history-column-head,
+.history-grid {
+  display: grid !important;
+  width: 100%;
+  box-sizing: border-box;
+  grid-template-columns:
+    minmax(150px, 1.3fr)
+    minmax(220px, 1.6fr)
+    minmax(120px, 1fr)
+    minmax(135px, 1.1fr)
+    minmax(150px, 1.2fr)
+    minmax(100px, .8fr) !important;
+  column-gap: 12px;
+  align-items: center;
+}
+
+.history-list {
+  scrollbar-gutter: stable;
+}
+
+.history-column-head {
+  padding-right: 14px !important;
+}
+
+.history-column-head > span,
+.history-grid > .history-cell {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.history-column-head > span:first-child,
+.history-grid > .history-cell:first-child {
+  text-align: left !important;
+}
+
+.history-column-head > span:not(:first-child),
+.history-grid > .history-cell:not(:first-child),
+.history-grid > .history-cell:not(:first-child) .history-value {
+  text-align: center !important;
+}
+
+.history-grid > .history-cell:not(:first-child) .history-value {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+@media (max-width: 650px) {
+  .history-grid,
+  .history-column-head {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .history-cell:first-child,
+  .history-column-head span:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* SDE TRADING PERFORMANCE PANEL *//* SDE TRADING PERFORMANCE PANEL */
 .performance-panel {
   padding: 15px;
 }
@@ -2936,3 +3074,6 @@ updateMarketTradingAvailability();
 </script>
 </body>
 </html>
+
+
+

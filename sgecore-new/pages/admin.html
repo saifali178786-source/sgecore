@@ -1830,12 +1830,13 @@ async function renderWallets() {
   );
 }
   
+
 async function renderTransactions() {
   const box = el("div", undefined, "card");
   box.append(el("h2", "Find Customer Transactions"));
   box.append(el(
     "p",
-    "Search by 5-digit Member ID, customer name or email. Only deposits and withdrawals will be displayed.",
+    "Search by 5-digit Member ID, customer name or email. Deposits, withdrawals and admin manual credits will be displayed.",
     "muted"
   ));
 
@@ -1864,8 +1865,10 @@ async function renderTransactions() {
 
   const resultsBox = el("div");
   resultsBox.className = "card";
-  resultsBox.append(el("h2", "Deposit and Withdrawal History"));
-  resultsBox.append(el("div", "Select a customer to view their transactions.", "empty"));
+  resultsBox.append(
+    el("h2", "Transaction History"),
+    el("div", "Select a customer to view their transactions.", "empty")
+  );
 
   function updateCustomerResults() {
     const term = search.value.trim().toLowerCase();
@@ -1953,7 +1956,7 @@ async function renderTransactions() {
     status.className = "message";
 
     resultsBox.replaceChildren(
-      el("h2", "Deposit and Withdrawal History"),
+      el("h2", "Transaction History"),
       el("div", "Loading transactions...", "loading")
     );
 
@@ -1973,10 +1976,14 @@ async function renderTransactions() {
           transaction.transaction_type || ""
         ).toLowerCase();
 
-        return type.includes("deposit") || type.includes("withdraw");
+        return (
+          type.includes("deposit") ||
+          type.includes("withdraw") ||
+          type === "adjustment"
+        );
       });
 
-      const heading = el("h2", "Deposit and Withdrawal History");
+      const heading = el("h2", "Transaction History");
 
       const customerInfo = el(
         "p",
@@ -2002,9 +2009,15 @@ async function renderTransactions() {
             transaction.transaction_type || ""
           ).toLowerCase();
 
-          const displayType = type.includes("deposit")
-            ? "Deposit"
-            : "Withdrawal";
+          let displayType = "Other";
+
+          if (type.includes("deposit")) {
+            displayType = "Deposit";
+          } else if (type.includes("withdraw")) {
+            displayType = "Withdrawal";
+          } else if (type === "adjustment") {
+            displayType = "Manual Credit";
+          }
 
           return tr([
             date(transaction.created_at),
@@ -2023,7 +2036,7 @@ async function renderTransactions() {
         customerInfo,
         el(
           "p",
-          "Total deposit and withdrawal records: " + transactions.length,
+          "Total transaction records: " + transactions.length,
           "muted small"
         ),
         resultTable
@@ -2034,7 +2047,7 @@ async function renderTransactions() {
 
     } catch (e) {
       resultsBox.replaceChildren(
-        el("h2", "Deposit and Withdrawal History"),
+        el("h2", "Transaction History"),
         el("p", e.message || "Unable to load transactions.", "error")
       );
 
@@ -2057,7 +2070,7 @@ async function renderTransactions() {
     status.textContent = "";
 
     resultsBox.replaceChildren(
-      el("h2", "Deposit and Withdrawal History"),
+      el("h2", "Transaction History"),
       el("div", "Select a customer to view their transactions.", "empty")
     );
   });
@@ -2100,6 +2113,7 @@ async function renderTransactions() {
 
   content.append(box, resultsBox);
 }
+
 
 
       async function renderTradesHistory() {
