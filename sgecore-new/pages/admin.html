@@ -1,4 +1,4 @@
-﻿
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -660,6 +660,115 @@
 <link rel="icon" type="image/png" href="/assets/images/sde-mining-logo.png">
 <link rel="shortcut icon" type="image/png" href="/assets/images/sde-mining-logo.png">
 <link rel="apple-touch-icon" href="/assets/images/sde-mining-logo.png">
+<style id="sde-ios-support-chat">
+.sde-ios-chat {
+  width: min(100%, 480px) !important;
+  margin: 20px auto !important;
+  padding: 18px !important;
+  background: #0b1727 !important;
+  border: 1px solid rgba(217,180,93,.35) !important;
+  border-radius: 30px !important;
+  box-shadow: 0 18px 50px rgba(0,0,0,.32) !important;
+  box-sizing: border-box !important;
+}
+
+.sde-ios-chat h2 {
+  text-align: center;
+  color: #f0d58c;
+  font-size: 17px;
+  margin: 4px 0 16px;
+}
+
+.sde-ios-chat-history {
+  height: 680px !important;
+  max-height: 75vh !important;
+  min-height: 420px;
+  overflow-y: auto !important;
+  padding: 18px 12px !important;
+  background: #101d2e !important;
+  border: 1px solid rgba(217,180,93,.2) !important;
+  border-radius: 24px !important;
+  gap: 16px !important;
+  scrollbar-width: thin;
+  scrollbar-color: #52647a transparent;
+  box-sizing: border-box;
+}
+
+.sde-ios-chat-row {
+  width: 100%;
+}
+
+.sde-ios-chat-bubble {
+  max-width: 84% !important;
+  min-width: 100px !important;
+  padding: 12px 15px !important;
+  border-radius: 21px !important;
+  box-shadow: 0 3px 12px rgba(0,0,0,.18) !important;
+}
+
+.sde-ios-incoming {
+  background: #26364b !important;
+  border: 1px solid rgba(255,255,255,.06) !important;
+  border-bottom-left-radius: 6px !important;
+}
+
+.sde-ios-outgoing {
+  background: #294d45 !important;
+  border: 1px solid rgba(217,180,93,.25) !important;
+  border-bottom-right-radius: 6px !important;
+}
+
+.sde-ios-chat-composer {
+  margin-top: 14px;
+  padding: 12px;
+  background: #142338;
+  border: 1px solid rgba(217,180,93,.22);
+  border-radius: 22px;
+}
+
+.sde-ios-chat-input {
+  width: 100% !important;
+  min-height: 65px;
+  padding: 13px !important;
+  color: #f8fafc !important;
+  background: #0b1727 !important;
+  border: 1px solid #34465c !important;
+  border-radius: 16px !important;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.sde-ios-chat-composer label {
+  display: block;
+  margin: 12px 0 !important;
+}
+
+.sde-ios-chat-composer button {
+  min-height: 42px;
+  border-radius: 18px;
+  padding: 0 24px;
+}
+
+@media (max-width: 600px) {
+  .sde-ios-chat {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 10px 0 !important;
+    padding: 10px !important;
+    border-radius: 22px !important;
+  }
+
+  .sde-ios-chat-history {
+    height: 68vh !important;
+    max-height: none !important;
+    min-height: 400px;
+  }
+
+  .sde-ios-chat-bubble {
+    max-width: 90% !important;
+  }
+}
+</style>
 </head>
 
 <body>
@@ -6920,12 +7029,17 @@ box.append(privateNotesPanel);
 
 
           // Conversation panel
+          
+
+
           const msgBox = el("div", undefined, "card");
+          msgBox.classList.add("sde-ios-chat");
           msgBox.style.cssText = "padding:18px;margin-top:18px;";
           msgBox.append(el("h2", "Conversation"));
 
           // Continuous chat area
           const conversation = el("div");
+          conversation.classList.add("sde-ios-chat-history");
           conversation.style.cssText = [
             "height:480px",
             "max-height:65vh",
@@ -6961,6 +7075,7 @@ box.append(privateNotesPanel);
 
             // Message row controls left/right alignment
             const row = el("div");
+            row.classList.add("sde-ios-chat-row");
             row.style.cssText = [
               "display:flex",
               "width:100%",
@@ -6969,6 +7084,7 @@ box.append(privateNotesPanel);
 
             // Message bubble
             const bubble = el("div");
+            bubble.classList.add("sde-ios-chat-bubble", isAdmin ? "sde-ios-outgoing" : "sde-ios-incoming");
             bubble.style.cssText = [
               "max-width:78%",
               "min-width:120px",
@@ -7049,15 +7165,17 @@ box.append(privateNotesPanel);
                     attachmentBox.append(image);
                   }
 
-                  const link = document.createElement("a");
-                  link.href = url;
-                  link.target = "_blank";
-                  link.rel = "noopener noreferrer";
-                  link.textContent = "Open attachment: " + filename;
-                  link.style.cssText =
-                    "display:inline-block;margin-top:5px;color:#e5c879;text-decoration:underline;";
-
-                  attachmentBox.append(link);
+                  if (!isImage) {
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    link.textContent = "Open attachment: " + filename;
+                    link.style.cssText =
+                      "display:inline-block;margin-top:5px;color:#e5c879;text-decoration:underline;";
+                  
+                    attachmentBox.append(link);
+                  }
                 })
                 .catch(error => {
                   attachmentBox.textContent =
@@ -7093,9 +7211,11 @@ box.append(privateNotesPanel);
 
           
 const replyForm = el("form", undefined, "support-reply-form");
+replyForm.classList.add("sde-ios-chat-composer");
 
 const reply = el("textarea");
-reply.rows = 4;
+reply.rows = 3;
+reply.classList.add("sde-ios-chat-input");
 reply.maxLength = 5000;
 reply.placeholder = "Write a reply to the customer...";
 reply.style.width = "100%";
@@ -7810,6 +7930,8 @@ async function renderAudit() {
   <script src="../js/support-notifications.js"></script>
 </body>
 </html>
+
+
 
 
 
