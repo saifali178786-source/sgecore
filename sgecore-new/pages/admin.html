@@ -3152,7 +3152,7 @@ async function renderWithdrawals() {
       return tr([
         date(w.created_at),
         memberIdFor(w.user_id, memberMap),
-        w.withdrawal_method === "bank" ? "Bank transfer" : "Crypto",
+        w.withdrawal_method === "bank" ? "Bank transfer" : w.network === "BINANCE UID" ? "Binance UID" : "Crypto",
         destination,
         money(w.amount, w.currency),
         money(w.fee, w.currency),
@@ -7031,6 +7031,121 @@ box.append(privateNotesPanel);
           // Conversation panel
           
 
+
+          // ADMIN-MANAGED CUSTOMER IDENTITY
+          const identityPanel = el("div", undefined, "card");
+          identityPanel.style.cssText = "margin-top:18px;padding:18px;border:1px solid rgba(217,180,93,.35);";
+
+          identityPanel.append(el("h2", "Customer Identity"));
+
+          const originalUid = el("div");
+          originalUid.style.cssText = "margin:8px 0;color:#d9b45d;font-weight:700;";
+          originalUid.textContent = "Original UID: " + (profile.member_id || "Not assigned");
+
+          const originalEmail = el("div");
+          originalEmail.style.cssText = "margin:8px 0;color:#94a3b8;overflow-wrap:anywhere;";
+          originalEmail.textContent = "Registered email: " + (profile.email || "-");
+
+          const clientLabel = el("input");
+          clientLabel.type = "text";
+          clientLabel.maxLength = 150;
+          clientLabel.placeholder = "Example: 98671 / Nishi client";
+          clientLabel.style.cssText = "width:100%;box-sizing:border-box;margin:8px 0;padding:11px;";
+
+          const displayEmail = el("input");
+          displayEmail.type = "email";
+          displayEmail.maxLength = 254;
+          displayEmail.placeholder = "Team display email";
+          displayEmail.style.cssText = "width:100%;box-sizing:border-box;margin:8px 0;padding:11px;";
+
+          const identityStatus = el("div", "", "muted small");
+          identityStatus.style.margin = "8px 0";
+
+          identityPanel.append(
+            originalUid,
+            el("label", "Client identification"),
+            clientLabel,
+            el("label", "Team display email"),
+            displayEmail
+          );
+
+          const saveIdentityButton = button("Save Customer Identity", async () => {
+            const labelValue = clientLabel.value.trim();
+            const emailValue = displayEmail.value.trim();
+
+            if (emailValue && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
+              identityStatus.textContent = "Please enter a valid display email.";
+              return;
+            }
+
+            saveIdentityButton.disabled = true;
+            identityStatus.textContent = "Saving customer identity...";
+
+            try {
+              const settingsQuery = sgecoreSupabase
+                .from("support_customer_settings");
+
+              const { data: existingSettings, error: loadSettingsError } =
+                await settingsQuery
+                  .select("user_id")
+                  .eq("user_id", ticket.user_id)
+                  .maybeSingle();
+
+              if (loadSettingsError) throw loadSettingsError;
+
+              let saveResult;
+
+              if (existingSettings) {
+                saveResult = await sgecoreSupabase
+                  .from("support_customer_settings")
+                  .update({
+                    admin_client_label: labelValue || null,
+                    admin_display_email: emailValue || null,
+                    updated_at: new Date().toISOString()
+                  })
+                  .eq("user_id", ticket.user_id);
+              } else {
+                saveResult = await sgecoreSupabase
+                  .from("support_customer_settings")
+                  .insert({
+                    user_id: ticket.user_id,
+                    admin_client_label: labelValue || null,
+                    admin_display_email: emailValue || null
+                  });
+              }
+
+              if (saveResult.error) throw saveResult.error;
+
+              identityStatus.textContent = "Customer identity saved successfully.";
+
+            } catch (error) {
+              identityStatus.textContent = "Could not save identity: " + error.message;
+            } finally {
+              saveIdentityButton.disabled = false;
+            }
+          }, "primary");
+
+          identityPanel.append(saveIdentityButton, identityStatus);
+
+          try {
+            const { data: identitySettings, error: identityLoadError } =
+              await sgecoreSupabase
+                .from("support_customer_settings")
+                .select("admin_client_label,admin_display_email")
+                .eq("user_id", ticket.user_id)
+                .maybeSingle();
+
+            if (identityLoadError) throw identityLoadError;
+
+            clientLabel.value = identitySettings?.admin_client_label || "";
+            displayEmail.value =
+              identitySettings?.admin_display_email || profile.email || "";
+
+          } catch (error) {
+            identityStatus.textContent = "Could not load saved identity: " + error.message;
+          }
+
+          content.append(identityPanel);
 
           const msgBox = el("div", undefined, "card");
           msgBox.classList.add("sde-ios-chat");

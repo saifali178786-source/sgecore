@@ -464,6 +464,7 @@ header.site-header .header-actions [hidden] {
               <option value="TRC20">USDT - TRC20</option>
               <option value="ERC20">USDT - ERC20</option>
               <option value="BEP20">USDT - BEP20</option>
+              <option value="BINANCE UID">Binance UID</option>
             </select>
           </div>
           <div class="field">
@@ -527,6 +528,20 @@ const message = document.getElementById("form-message");
 const submitButton = form.querySelector('button[type="submit"]');
 
 let method = "crypto";
+
+const networkSelect = document.getElementById("network");
+const destinationInput = document.getElementById("wallet-address");
+const destinationLabel = document.querySelector('label[for="wallet-address"]');
+
+function updateCryptoDestinationField() {
+  const isBinanceUid = networkSelect.value === "BINANCE UID";
+  destinationLabel.textContent = isBinanceUid ? "Binance UID" : "Crypto wallet address";
+  destinationInput.placeholder = isBinanceUid
+    ? "Enter recipient Binance UID"
+    : "Enter destination wallet address";
+}
+
+networkSelect.addEventListener("change", updateCryptoDestinationField);
 
 function setMethod(next) {
   method = next;
@@ -632,6 +647,7 @@ if (
     }
 
     form.reset();
+    updateCryptoDestinationField();
 setMethod("crypto");
 
 message.textContent =
