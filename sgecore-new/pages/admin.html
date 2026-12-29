@@ -1448,15 +1448,17 @@ applyKycFilter();
 }
 
       async function renderOverview() {
-        const [customers, wallets, deposits, withdrawals, investments, plans] =
+        const [customers, wallets, deposits, withdrawals, investments, plans, unreadSupportResult] =
           await Promise.all([
             countRows("profiles"),
             query("wallets", "balance,currency", { limit: 1000 }),
             countRows("deposit_requests", { status: "pending" }),
             countRows("withdrawal_requests", { status: "pending" }),
             countRows("investments"),
-            query("investment_plans", "id,active", { limit: 1000 })
+            query("investment_plans", "id,active", { limit: 1000 }), sgecoreSupabase.from("support_messages").select("id", { count: "exact", head: true }).eq("sender_role", "customer").is("admin_read_at", null)
           ]);
+
+        if (unreadSupportResult.error) throw unreadSupportResult.error;
 
         const balances = {};
         wallets.forEach((w) => {
@@ -1469,11 +1471,24 @@ applyKycFilter();
           : "No wallet balances";
 
         const grid = el("div", undefined, "grid");
+        const supportCard = card("Unread customer messages", unreadSupportResult.count || 0, "Click to open Customer Support");
+        supportCard.style.cursor = "pointer";
+        supportCard.setAttribute("role", "button");
+        supportCard.tabIndex = 0;
+        supportCard.addEventListener("click", () => loadPage("support"));
+        supportCard.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            loadPage("support");
+          }
+        });
+
         grid.append(
           card("Total customers", customers),
           card("Pending deposits", deposits, "Awaiting review"),
           card("Pending withdrawals", withdrawals, "Read-only"),
-          card("Investments", investments, "All visible records")
+          card("Investments", investments, "All visible records"),
+          supportCard
         );
         content.append(grid);
 
@@ -5653,12 +5668,7 @@ async function renderSupport() {
   headingInput.maxLength = 100;
   headingInput.placeholder = "Customer Support";
   headingInput.style.width = "100%";
-    const internalNoteInput = document.createElement("textarea");
-  internalNoteInput.rows = 5;
-  internalNoteInput.maxLength = 10000;
-  internalNoteInput.placeholder = "Write private internal notes about this customer...";
-  internalNoteInput.style.cssText =
-    "width:100%;box-sizing:border-box;padding:12px;border-radius:8px;border:1px solid rgba(217,180,93,.5);background:#0c192a;color:#f5f7fb;resize:vertical;";
+
 
   const status = el("div", "", "message");
 
@@ -5698,56 +5708,6 @@ async function renderSupport() {
     }
   }, "primary");
 
-  const saveInternalNote = button("Save Internal Admin Note", async () => {
-    const userId = customerSelect.value;
-
-    if (!userId) {
-      status.textContent = "Select a customer first.";
-      status.className = "message error";
-      return;
-    }
-
-    saveInternalNote.disabled = true;
-    status.textContent = "Saving internal note...";
-    status.className = "message";
-
-    try {
-      const payload = {
-        internal_note: internalNoteInput.value,
-        updated_by: state.user.id,
-        updated_at: new Date().toISOString()
-      };
-
-      if (adminNotesByUser.has(userId)) {
-        const { error } = await sgecoreSupabase
-          .from("customer_admin_assignments")
-          .update(payload)
-          .eq("customer_id", userId);
-
-        if (error) throw error;
-      } else {
-        const { error } = await sgecoreSupabase
-          .from("customer_admin_assignments")
-          .insert({
-            customer_id: userId,
-            ...payload
-          });
-
-        if (error) throw error;
-      }
-
-      adminNotesByUser.set(userId, internalNoteInput.value);
-
-      status.textContent = "Internal note saved successfully.";
-      status.className = "message success";
-
-    } catch (e) {
-      status.textContent = e.message || "Unable to save internal note.";
-      status.className = "message error";
-    } finally {
-      saveInternalNote.disabled = false;
-    }
-  }, "primary");
   function populateCustomerOptions(term = "") {
     const previous = customerSelect.value;
     customerSelect.replaceChildren();
@@ -5794,7 +5754,6 @@ async function renderSupport() {
 
     enabled.checked = row?.support_enabled === true;
     headingInput.value = row?.display_heading || "";
-    internalNoteInput.value = adminNotesByUser.get(userId) || "";
   }
 
   search.addEventListener("input", () => {
@@ -5812,9 +5771,6 @@ async function renderSupport() {
     el("label", "Custom support heading (optional)"),
     headingInput,
     save,
-    el("label", "Internal Admin Note"),
-    internalNoteInput,
-    saveInternalNote,
     status
   );
 
@@ -6504,6 +6460,7 @@ return statusMatches && labelMatches && searchMatches;
       "Last activity",
       "Member ID",
       "Customer",
+      "Internal Note",
       "Subject",
       "Customer labels",
       "Status",
@@ -6514,6 +6471,9 @@ return statusMatches && labelMatches && searchMatches;
     t => {
       const p = profileById.get(t.user_id) || {};
       const assignedLabels = labelsByUser.get(t.user_id) || [];
+      const internalNote = (adminNotesByUser.get(t.user_id) || "").trim();
+      const noteCell = el("div", internalNote || "No internal note", "small");
+      noteCell.style.cssText = "min-width:150px;max-width:240px;white-space:normal;overflow-wrap:anywhere;color:" + (internalNote ? "#f0d58c" : "#94a3b8") + ";";
 
       const labelCell = el("div");
       labelCell.style.cssText =
@@ -6545,6 +6505,7 @@ return statusMatches && labelMatches && searchMatches;
         date(t.last_message_at || t.updated_at),
         p.member_id || shortId(t.user_id),
         p.full_name || p.email || "Customer",
+        noteCell,
         t.subject,
         labelCell,
         badge(t.status),
