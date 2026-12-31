@@ -317,6 +317,32 @@
     .assets-field select:focus,
     .assets-field input:focus { border-color: #dcb55d; }
 
+    .asset-swap-amount-control {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .asset-swap-amount-control input {
+      flex: 1;
+      min-width: 0;
+      width: 0;
+    }
+
+    .asset-swap-stepper {
+      flex: 0 0 42px;
+      width: 42px;
+      border: 1px solid rgba(220,181,93,.4);
+      border-radius: 8px;
+      background: rgba(220,181,93,.09);
+      color: #f0d58c;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .asset-swap-stepper:hover {
+      background: rgba(220,181,93,.2);
+    }
     .assets-amount-row { display: flex; gap: 9px; }
 
     .assets-amount-row input {
@@ -1333,9 +1359,15 @@ header.site-header .header-actions [hidden] {
 
               <div class="assets-field">
                 <label for="assetSwapAmount">Amount to exchange</label>
-                <input id="assetSwapAmount" type="number"
-                       min="0.00000001" step="0.00000001"
-                       inputmode="decimal" placeholder="Enter amount">
+                <div class="asset-swap-amount-control">
+                  <input id="assetSwapAmount" type="text"
+                         inputmode="decimal" autocomplete="off"
+                         spellcheck="false" placeholder="Enter amount">
+                  <button type="button" class="asset-swap-stepper"
+                          id="assetSwapDecrease" aria-label="Decrease amount">−</button>
+                  <button type="button" class="asset-swap-stepper"
+                          id="assetSwapIncrease" aria-label="Increase amount">+</button>
+                </div>
                 <div class="assets-available" id="assetSwapAvailable">
                   Available: 0 BTC
                 </div>
@@ -2437,6 +2469,35 @@ updateAvailableBalance();
 
       $("assetSwapAmount").addEventListener("input", () => {
         invalidateSwapQuote();
+      });
+
+      function adjustSwapAmount(direction) {
+        const input = $("assetSwapAmount");
+        const text = input.value.trim();
+
+        if (text && !/^\d+(\.\d{1,8})?$/.test(text)) {
+          return;
+        }
+
+        const currentUnits = text
+          ? Math.round(Number(text) * 100000000)
+          : 0;
+
+        const nextUnits = Math.max(0, currentUnits + direction);
+
+        input.value = nextUnits > 0
+          ? (nextUnits / 100000000).toFixed(8)
+          : "";
+
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+
+      $("assetSwapDecrease").addEventListener("click", () => {
+        adjustSwapAmount(-1);
+      });
+
+      $("assetSwapIncrease").addEventListener("click", () => {
+        adjustSwapAmount(1);
       });
 
       $("assetSwapGetQuote").addEventListener("click", async () => {

@@ -2900,6 +2900,12 @@ async function renderDeposits() {
     d => {
       const reviewButtons = [];
 
+      if (d.status === "pending") {
+        reviewButtons.push(
+          button("Mark Under Review", () => markDepositUnderReview(d), "secondary")
+        );
+      }
+
       if (["pending", "under_review"].includes(d.status)) {
         reviewButtons.push(
           button("Approve", () => reviewDeposit(d, "approved"), "primary")
@@ -3062,6 +3068,27 @@ async function showDepositDetails(d, memberMap, walletMap) {
 
 
 
+      async function markDepositUnderReview(deposit) {
+        if (!confirm("Mark this deposit as Under Review? No wallet credit will be made.")) {
+          return;
+        }
+
+        const note = prompt("Optional review note:", "");
+        if (note === null) return;
+
+        const result = await sgecoreSupabase.rpc("mark_sge_deposit_under_review", {
+          p_request_id: deposit.id,
+          p_review_note: note.trim() || null
+        });
+
+        if (result.error) {
+          message("globalMessage", "Status update failed: " + result.error.message, "error");
+          return;
+        }
+
+        message("globalMessage", "Deposit marked Under Review.", "success");
+        await loadPage("deposits");
+      }
       async function reviewDeposit(deposit, decision) {
         const promptText = decision === "approved"
           ? "Approve this deposit? The database function will credit the eligible wallet."
@@ -3243,7 +3270,6 @@ async function reviewWithdrawal(withdrawal, decision) {
         );
 
         const userIds = [...new Set(rows.map((item) => item.user_id).filter(Boolean))];
-
         let profiles = [];
 
         if (userIds.length) {
@@ -3258,13 +3284,8 @@ async function reviewWithdrawal(withdrawal, decision) {
           }
         }
 
-        const profileMap = new Map(
-          profiles.map((profile) => [profile.id, profile])
-        );
-
-        const planMap = new Map(
-          planRows.map((plan) => [plan.id, plan])
-        );
+        const profileMap = new Map(profiles.map((profile) => [profile.id, profile]));
+        const planMap = new Map(planRows.map((plan) => [plan.id, plan]));
 
         content.append(
           el(
@@ -3275,12 +3296,11 @@ async function reviewWithdrawal(withdrawal, decision) {
         );
 
         const toolbar = document.createElement("div");
-        toolbar.style.cssText =
-          "display:flex;gap:12px;flex-wrap:wrap;margin:16px 0;";
+        toolbar.style.cssText = "display:flex;gap:12px;flex-wrap:wrap;margin:16px 0;";
 
         const search = document.createElement("input");
         search.type = "search";
-        search.placeholder = "Search Member ID, name, email, plan or subscription ID...";
+        search.placeholder = "Search customer, UID, email, mining plan or investment reference...";
         search.style.cssText =
           "flex:1;min-width:240px;padding:12px;border-radius:8px;border:1px solid #34445b;background:#0d1a2b;color:#fff;";
 
@@ -3293,14 +3313,12 @@ async function reviewWithdrawal(withdrawal, decision) {
         allOption.textContent = "All statuses";
         statusFilter.append(allOption);
 
-        const statuses = [
-          ...new Set(rows.map((item) => item.status).filter(Boolean))
-        ].sort();
+        const statuses = [...new Set(rows.map((item) => item.status).filter(Boolean))].sort();
 
         statuses.forEach((status) => {
           const option = document.createElement("option");
           option.value = status;
-          option.textContent = status;
+          option.textContent = status.charAt(0).toUpperCase() + status.slice(1);
           statusFilter.append(option);
         });
 
@@ -3330,11 +3348,8 @@ async function reviewWithdrawal(withdrawal, decision) {
               item.status
             ].filter(Boolean).join(" ").toLowerCase();
 
-            const matchesSearch = !term || searchable.includes(term);
-            const matchesStatus =
-              selectedStatus === "all" || item.status === selectedStatus;
-
-            return matchesSearch && matchesStatus;
+            return (!term || searchable.includes(term)) &&
+              (selectedStatus === "all" || item.status === selectedStatus);
           });
 
           results.innerHTML = "";
@@ -3342,7 +3357,7 @@ async function reviewWithdrawal(withdrawal, decision) {
           results.append(
             el(
               "div",
-              "Showing " + filtered.length + " of " + rows.length + " customer investments",
+              "Showing " + filtered.length + " of " + rows.length + " investments",
               "notice"
             )
           );
@@ -3350,44 +3365,81 @@ async function reviewWithdrawal(withdrawal, decision) {
           results.append(
             table(
               [
-                "Created",
-                "Customer",
-                "Member ID",
-"Plan",
-"Days",
-"Principal",
+                "Investment Date",
+                "Customer Name / Email",
+                "Customer UID",
+                "Mining Plan",
+                "Duration",
+                "Invested Amount",
                 "Expected Profit",
-                "Started",
-                "Matures",
-                "Status",
-                "Subscription ID"
+                "Start Date",
+                "Maturity Date",
+                "Investment Status",
+                "Investment Reference"
               ],
               filtered,
               (item) => {
                 const profile = profileMap.get(item.user_id) || {};
                 const plan = planMap.get(item.plan_id) || {};
 
-                const customer = [
-  profile.full_name,
-  profile.email
-].filter(Boolean).join(" Â· ") || shortId(item.user_id);
+                const customerName = profile.full_name || "Name unavailable";
+                const customerEmail = profile.email || "";
+                const customer = document.createElement("div");
 
-const durationDays = item.duration_days_snapshot;
-const durationLabel = durationDays == null || durationDays === ""
-  ? "-"
-  : `${durationDays} ${Number(durationDays) === 1 ? "Day" : "Days"}`;
+                const nameElement = el("div", customerName);
+                nameElement.style.cssText = "font-weight:600;color:#f5f7fb;";
+                customer.append(nameElement);
+
+                if (customerEmail) {
+                  const emailElement = el("div", customerEmail);
+                  emailElement.style.cssText = "font-size:11px;color:#91a2b8;margin-top:3px;";
+                  customer.append(emailElement);
+                }
+
+                const durationDays = item.duration_days_snapshot;
+                const durationLabel = durationDays == null || durationDays === ""
+                  ? "-"
+                  : `${durationDays} ${Number(durationDays) === 1 ? "Day" : "Days"}`;
+
+                const reference = document.createElement("div");
+                reference.style.cssText = "display:flex;align-items:center;gap:7px;";
+
+                const referenceText = el("span", shortId(item.id));
+                referenceText.title = String(item.id || "");
+                referenceText.style.cssText = "font-family:monospace;white-space:nowrap;";
+                reference.append(referenceText);
+
+                if (item.id) {
+                  const copyButton = document.createElement("button");
+                  copyButton.type = "button";
+                  copyButton.textContent = "Copy";
+                  copyButton.title = "Copy full investment reference";
+                  copyButton.style.cssText =
+                    "padding:4px 7px;border:1px solid rgba(220,181,93,.35);border-radius:5px;background:#17263a;color:#f0d58c;font-size:10px;cursor:pointer;";
+                  copyButton.addEventListener("click", async () => {
+                    try {
+                      await navigator.clipboard.writeText(String(item.id));
+                      copyButton.textContent = "Copied";
+                      setTimeout(() => { copyButton.textContent = "Copy"; }, 1500);
+                    } catch (error) {
+                      console.warn("Unable to copy investment reference:", error);
+                    }
+                  });
+                  reference.append(copyButton);
+                }
 
                 return tr([
                   date(item.created_at),
                   customer,
                   profile.member_id || "-",
-plan.name || shortId(item.plan_id),
-durationLabel,
-money(item.principal, item.currency),
+                  plan.name || "Plan unavailable",
+                  durationLabel,
+                  money(item.principal, item.currency || "USDT"),
+                  money(item.expected_profit, item.currency || "USDT"),
                   date(item.started_at),
                   date(item.matures_at),
                   badge(item.status),
-                  shortId(item.id)
+                  reference
                 ]);
               }
             )
@@ -3396,12 +3448,9 @@ money(item.principal, item.currency),
 
         search.addEventListener("input", renderRows);
         statusFilter.addEventListener("change", renderRows);
-
         renderRows();
       }
 
-
-      
       async function renderPlans() {
         const rows = await query(
           "mining_plans",

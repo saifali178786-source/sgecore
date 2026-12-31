@@ -339,6 +339,38 @@
       margin-top: 24px;
     }
 
+    .trade-history-modal {
+      width: min(100%, 1100px);
+      max-height: 85vh;
+      overflow: auto;
+    }
+
+    .trade-history-table {
+      width: 100%;
+      min-width: 900px;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .trade-history-table th,
+    .trade-history-table td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      font-size: 12px;
+    }
+
+    .trade-history-table th {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .trade-history-scroll {
+      width: 100%;
+      overflow-x: auto;
+      margin-top: 18px;
+    }
+
     footer {
       padding: 22px;
       border-top: 1px solid var(--border);
@@ -507,6 +539,19 @@
   </section>
 </div>
 
+<div class="modal-backdrop" id="tradeHistoryModal">
+  <section class="modal trade-history-modal" role="dialog" aria-modal="true" aria-labelledby="tradeHistoryTitle">
+    <h2 id="tradeHistoryTitle">Customer Trade History</h2>
+    <div class="muted small" id="tradeHistoryCustomer"></div>
+    <div id="tradeHistoryContent">
+      <div class="loading">Loading trade history...</div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" id="closeTradeHistory">Close</button>
+    </div>
+  </section>
+</div>
+
 <script>
 (() => {
   "use strict";
@@ -525,6 +570,7 @@
     customers: [],
     controls: [],
     selectedCustomer: null,
+    historyCustomer: null,
     maxWinPercentage: 100,
     tradingEnabled: true
   };
@@ -791,6 +837,10 @@ if (leaderEmail) {
               type="button"
               data-edit-user="${escapeHTML(customer.id)}"
             >Edit</button>
+            <button
+              type="button"
+              data-trade-history-user="${escapeHTML(customer.id)}"
+            >Trade History</button>
           </td>
         </tr>
       `;
@@ -819,6 +869,128 @@ if (leaderEmail) {
           openEditor(button.dataset.editUser);
         });
       });
+
+    $("customerTable")
+      .querySelectorAll("[data-trade-history-user]")
+      .forEach((button) => {
+        button.addEventListener("click", () => {
+          openTradeHistory(button.dataset.tradeHistoryUser);
+        });
+      });
+  }
+
+  function formatTradeValue(value) {
+    if (value === null || value === undefined || value === "") {
+      return "\u2014";
+    }
+
+    const number = Number(value);
+
+    return Number.isFinite(number)
+      ? number.toFixed(2)
+      : String(value);
+  }
+
+  async function openTradeHistory(userId) {
+    const customer = state.customers.find(
+      (item) => item.id === userId
+    );
+
+    if (!customer) return;
+
+    state.historyCustomer = customer;
+
+    $("tradeHistoryCustomer").textContent =
+      (customer.full_name || "Customer") +
+      " | Member ID: " +
+      (customer.member_id ?? "\u2014");
+
+    $("tradeHistoryContent").innerHTML =
+      '<div class="loading">Loading trade history...</div>';
+
+    $("tradeHistoryModal").classList.add("open");
+
+    try {
+      const { data, error } = await client
+        .from("trading_orders")
+        .select(
+          "id,user_id,asset_symbol,side,order_type,stake_amount,entry_price,exit_price,profit_loss,status,opened_at,closed_at,created_at,duration_seconds,expires_at"
+        )
+        .eq("user_id", customer.id)
+        .order("created_at", { ascending: false })
+        .limit(1000);
+
+      if (error) throw error;
+
+      if (
+        !state.historyCustomer ||
+        state.historyCustomer.id !== customer.id
+      ) return;
+
+      const trades = data || [];
+
+      if (!trades.length) {
+        $("tradeHistoryContent").innerHTML =
+          '<div class="empty">No trade history found for this customer.</div>';
+        return;
+      }
+
+      const rows = trades.map((trade) => `
+        <tr>
+          <td>${escapeHTML(formatDate(trade.opened_at || trade.created_at))}</td>
+          <td>${escapeHTML(trade.asset_symbol || "\u2014")}</td>
+          <td>${escapeHTML(trade.side || "\u2014")}</td>
+          <td>${escapeHTML(trade.order_type || "\u2014")}</td>
+          <td>${escapeHTML(formatTradeValue(trade.stake_amount))}</td>
+          <td>${escapeHTML(formatTradeValue(trade.entry_price))}</td>
+          <td>${escapeHTML(formatTradeValue(trade.exit_price))}</td>
+          <td>${escapeHTML(formatTradeValue(trade.profit_loss))}</td>
+          <td>${escapeHTML(trade.status || "\u2014")}</td>
+          <td>${escapeHTML(formatDate(trade.closed_at))}</td>
+        </tr>
+      `).join("");
+
+      $("tradeHistoryContent").innerHTML = `
+        <div class="muted small">
+          ${trades.length} trade(s) shown. Newest trades appear first.
+        </div>
+        <div class="trade-history-scroll">
+          <table class="trade-history-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Asset</th>
+                <th>Side</th>
+                <th>Type</th>
+                <th>Stake</th>
+                <th>Entry</th>
+                <th>Exit</th>
+                <th>Profit / Loss</th>
+                <th>Status</th>
+                <th>Closed At</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+
+    } catch (error) {
+      if (
+        state.historyCustomer &&
+        state.historyCustomer.id === customer.id
+      ) {
+        $("tradeHistoryContent").innerHTML =
+          '<div class="message error">Unable to load trade history: ' +
+          escapeHTML(error.message || "Unknown error") +
+          '</div>';
+      }
+    }
+  }
+
+  function closeTradeHistory() {
+    $("tradeHistoryModal").classList.remove("open");
+    state.historyCustomer = null;
   }
 
   function openEditor(userId) {
@@ -1025,6 +1197,17 @@ if (leaderEmail) {
   $("logoutButton").addEventListener("click", logout);
   $("cancelEdit").addEventListener("click", closeEditor);
   $("saveTradeControl").addEventListener("click", saveTradeControl);
+
+  $("closeTradeHistory").addEventListener(
+    "click",
+    closeTradeHistory
+  );
+
+  $("tradeHistoryModal").addEventListener("click", (event) => {
+    if (event.target === $("tradeHistoryModal")) {
+      closeTradeHistory();
+    }
+  });
 
   $("editModal").addEventListener("click", (event) => {
     if (event.target === $("editModal")) closeEditor();
