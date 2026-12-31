@@ -1689,7 +1689,7 @@ const employeeProfiles = employeeIdsToLoad.length
 
             option.textContent =
               (employee.full_name || employee.email || shortId(employee.id)) +
-              (role ? " â€” " + role.replace(/_/g, " ") : "") +
+              (role ? " \u2014 " + role.replace(/_/g, " ") : "") +
               (!isActive ? " (inactive)" : "");
 
             employeeSelect.append(option);
@@ -4505,7 +4505,63 @@ const actionCell = document.createElement("td");
         const actionGroup = document.createElement("div");
         actionGroup.style.cssText =
           "display:flex;gap:8px;flex-wrap:wrap;";
-                  // Admin-only description editor for active and deactivated teams.
+          // Admin-only team name editor for active and deactivated teams.
+const editNameButton = document.createElement("button");
+editNameButton.type = "button";
+editNameButton.textContent = "Edit Name";
+editNameButton.style.cssText =
+  "padding:7px 13px;border:1px solid #d9b45d;border-radius:6px;background:#302817;color:#f0d58c;cursor:pointer;font-weight:600;white-space:nowrap;";
+
+editNameButton.addEventListener("click", async () => {
+  const nextName = prompt(
+    `Edit name for "${team.team_name}":`,
+    team.team_name || ""
+  );
+
+  if (nextName === null) return;
+
+  const trimmedName = nextName.trim();
+
+  if (!trimmedName) {
+    alert("Team name cannot be empty.");
+    return;
+  }
+
+  if (trimmedName.length > 100) {
+    alert("Team name cannot exceed 100 characters.");
+    return;
+  }
+
+  if (trimmedName === team.team_name) return;
+
+  editNameButton.disabled = true;
+  editNameButton.textContent = "Saving...";
+
+  try {
+    const { data, error } = await sgecoreSupabase.rpc(
+      "sde_admin_update_team_name",
+      {
+        p_team_id: team.id,
+        p_team_name: trimmedName
+      }
+    );
+
+    if (error) throw error;
+    if (data && data.success === false) {
+      throw new Error("Team name update was not completed.");
+    }
+
+    alert("Team name updated successfully.");
+    await loadTeams();
+  } catch (error) {
+    alert("Unable to update team name: " + error.message);
+    editNameButton.disabled = false;
+    editNameButton.textContent = "Edit Name";
+  }
+});
+
+actionGroup.append(editNameButton);
+        // Admin-only description editor for active and deactivated teams.
         const editDescriptionButton = document.createElement("button");
         editDescriptionButton.type = "button";
         editDescriptionButton.textContent = "Edit Description";
@@ -7483,7 +7539,7 @@ async function renderAddresses() {
   const activeField = el("input");
   activeField.type = "checkbox";
 
-  const activeLabel = el("label", " Active â€” visible to customers");
+  const activeLabel = el("label", " Active \u2014 visible to customers");
   activeLabel.prepend(activeField);
   activeWrapper.append(activeLabel);
 

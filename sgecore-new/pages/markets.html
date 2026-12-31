@@ -1263,14 +1263,14 @@ header.site-header .header-actions [hidden] {
         <div class="overview-card-top">
           <span class="overview-card-title">
             <span class="overview-icon">&#9670;</span>
-            ETH Price
+            Gold Spot Price
           </span>
-          <span>ETH</span>
+          <span>XAU/USD</span>
         </div>
-        <div class="overview-value" id="overviewETHPrice">Loading...</div>
+        <div class="overview-value" id="overviewGoldPrice">Loading...</div>
         <div class="overview-bottom">
-          <span class="overview-change" id="overviewETHChange">&#8383;</span>
-          <svg class="overview-spark" id="overviewETHSpark" viewBox="0 0 100 32">
+          <span class="overview-change" id="overviewGoldChange">?</span>
+          <svg class="overview-spark" id="overviewGoldSpark" viewBox="0 0 100 32">
             <polyline points="0,19 12,22 24,16 36,18 48,10 60,13 72,8 84,12 100,6"/>
           </svg>
         </div>
@@ -1998,16 +1998,6 @@ header.site-header .header-actions [hidden] {
       );
     }
 
-    if (eth) {
-      document.getElementById("overviewETHPrice").textContent =
-        "$" + formatPrice(eth.lastPrice, 2);
-
-      setOverviewChange(
-        "overviewETHChange",
-        Number(eth.priceChangePercent)
-      );
-    }
-
     renderMarketTable();
   }
 
@@ -2090,9 +2080,6 @@ header.site-header .header-actions [hidden] {
         setOverviewSpark("overviewBTCSpark", values, negative);
       }
 
-      if (symbol === "ETH") {
-        setOverviewSpark("overviewETHSpark", values, negative);
-      }
     });
 
     renderMarketTable();
@@ -2161,6 +2148,31 @@ header.site-header .header-actions [hidden] {
 
       const goldStats = getMetalStats(goldChart);
       const silverStats = getMetalStats(silverChart);
+
+      if (Number.isFinite(gold) && gold > 0) {
+        const goldPriceNode = document.getElementById("overviewGoldPrice");
+        if (goldPriceNode) {
+          goldPriceNode.textContent = "$" + formatPrice(gold, 2);
+        }
+
+        if (goldStats) {
+          setOverviewChange("overviewGoldChange", goldStats.change);
+        }
+
+        const goldPoints = goldChart && Array.isArray(goldChart.points)
+          ? goldChart.points
+          : [];
+
+        const goldValues = goldPoints
+          .filter(point => Number.isFinite(Number(point.c)))
+          .map(point => Number(point.c));
+
+        setOverviewSpark(
+          "overviewGoldSpark",
+          goldValues,
+          goldStats ? goldStats.change < 0 : false
+        );
+      }
 
       if (Number.isFinite(gold) && gold > 0) {
         addAsset({

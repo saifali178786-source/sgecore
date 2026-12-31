@@ -1468,7 +1468,7 @@ header.site-header .header-actions [hidden] {
   <nav class="main-nav" aria-label="Main navigation">
     <a href="../index.html">Home</a>
     <a href="../pages/markets.html">Markets</a>
-<a href="trading.html">Trade</a>
+<a href="trading.html" class="active" aria-current="page">Trade</a>
     <a href="../pages/mining-plans.html">Mining Plans</a>
     <a href="../pages/my-assets.html">Assets</a>
 <a href="../pages/about.html">About Us</a>
@@ -3015,6 +3015,11 @@ updateMarketTradingAvailability();
 }
 
 .chart-frame.chart-resizing {
+
+  .main-nav > a.active {
+    color: #e8c979 !important;
+  }
+
     transition: none !important;
 }
 </style>

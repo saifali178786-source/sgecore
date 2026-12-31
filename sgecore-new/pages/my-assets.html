@@ -663,6 +663,83 @@
       line-height: 1.8;
     }
 
+
+    /* BTC / USDT asset swap */
+    .asset-swap-card { min-width: 0; }
+    .asset-swap-pair {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 14px 0 18px;
+      padding: 12px;
+      border: 1px solid rgba(220,181,93,.2);
+      border-radius: 9px;
+      background: rgba(7,17,31,.65);
+    }
+    .asset-swap-pair strong { color: #f0d58c; font-size: 13px; }
+    .asset-swap-pair span { color: #91a2b8; font-size: 11px; }
+    .asset-swap-preview {
+      margin: 14px 0;
+      padding: 13px;
+      border: 1px solid rgba(255,255,255,.09);
+      border-radius: 9px;
+      background: #0b1727;
+    }
+    .asset-swap-preview-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 0;
+      color: #a9b8cc;
+      font-size: 12px;
+    }
+    .asset-swap-preview-row strong {
+      color: #f5f7fb;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+    .asset-swap-preview-row.total {
+      margin-top: 5px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,.1);
+    }
+    .asset-swap-preview-row.total strong { color: #f0d58c; }
+    .asset-swap-countdown {
+      margin: 10px 0;
+      color: #f0d58c;
+      font-size: 11px;
+      text-align: center;
+    }
+    .asset-swap-countdown.expired { color: #ff8585; }
+    .asset-swap-actions { display: grid; gap: 9px; }
+    .asset-swap-actions .assets-button { width: 100%; min-height: 42px; }
+    .asset-swap-note {
+      margin-top: 12px;
+      color: #91a2b8;
+      font-size: 11px;
+      line-height: 1.6;
+    }
+    .asset-swap-direction {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 0 0 15px;
+      color: #f0d58c;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .asset-swap-direction button {
+      width: 34px;
+      height: 34px;
+      border: 1px solid rgba(220,181,93,.35);
+      border-radius: 50%;
+      background: #17263a;
+      color: #f0d58c;
+      cursor: pointer;
+      font-size: 17px;
+    }
     @media (max-width: 850px) {
       .assets-overview-grid { grid-template-columns: 1fr 1fr; }
       .assets-total-card { grid-column: 1 / -1; }
@@ -1060,7 +1137,7 @@ header.site-header .header-actions [hidden] {
     <a href="../index.html">Home</a>
     <a href="./markets.html">Markets</a>
     <a href="trading.html">Trade</a>
-    
+
     <a href="./mining-plans.html">Mining Plans</a>
     <a href="./my-assets.html" class="active" aria-current="page">Assets</a>
     <a href="./about.html">About Us</a>
@@ -1222,27 +1299,83 @@ header.site-header .header-actions [hidden] {
               </button>
             </div>
 
-            <div class="assets-card recent-activity-card">
-  <div class="recent-activity-heading">
-    <div>
-      <h2>Recent Wallet Activity</h2>
-      <p class="assets-info">
-        Your latest wallet transactions and their current status.
-      </p>
-    </div>
-    <span class="recent-activity-icon">↗</span>
-  </div>
+                        <div class="assets-card asset-swap-card">
+              <h2>Swap Assets</h2>
+              <p class="assets-info">
+                Exchange BTC and USDT securely within the same wallet.
+              </p>
 
-  <div id="recentActivityList" class="recent-activity-list">
-    <div class="recent-activity-empty">Loading wallet activity...</div>
-  </div>
+              <div class="assets-field">
+                <label for="assetSwapWallet">Wallet</label>
+                <select id="assetSwapWallet">
+                  <option value="funding">Funding Wallet</option>
+                  <option value="delivery">Delivery Wallet</option>
+                </select>
+              </div>
 
-  <button class="assets-button secondary recent-activity-link"
-          type="button"
-          data-open-tab="history">
-    View All Activity <span>→</span>
-  </button>
-</div>
+              <div class="asset-swap-pair">
+                <div>
+                  <span>Swap pair</span>
+                  <div><strong id="assetSwapPairLabel">BTC &rarr; USDT</strong></div>
+                </div>
+                <div>
+                  <span>Trading fee</span>
+                  <div><strong>0.50%</strong></div>
+                </div>
+              </div>
+
+              <div class="asset-swap-direction">
+                <span id="assetSwapFromLabel">BTC</span>
+                <button type="button" id="assetSwapReverse"
+                        aria-label="Reverse swap direction">&#8645;</button>
+                <span id="assetSwapToLabel">USDT</span>
+              </div>
+
+              <div class="assets-field">
+                <label for="assetSwapAmount">Amount to exchange</label>
+                <input id="assetSwapAmount" type="number"
+                       min="0.00000001" step="0.00000001"
+                       inputmode="decimal" placeholder="Enter amount">
+                <div class="assets-available" id="assetSwapAvailable">
+                  Available: 0 BTC
+                </div>
+              </div>
+
+              <div class="asset-swap-preview" id="assetSwapPreview">
+                <div class="asset-swap-preview-row">
+                  <span>Market rate</span>
+                  <strong id="assetSwapRate">&mdash;</strong>
+                </div>
+                <div class="asset-swap-preview-row">
+                  <span>Trading fee (0.50%)</span>
+                  <strong id="assetSwapFee">&mdash;</strong>
+                </div>
+                <div class="asset-swap-preview-row total">
+                  <span>You receive</span>
+                  <strong id="assetSwapReceive">&mdash;</strong>
+                </div>
+              </div>
+
+              <div class="asset-swap-countdown" id="assetSwapCountdown" hidden></div>
+              <div class="assets-message" id="assetSwapMessage"
+                   role="status" aria-live="polite"></div>
+
+              <div class="asset-swap-actions">
+                <button class="assets-button primary" type="button"
+                        id="assetSwapGetQuote">
+                  Calculate Swap
+                </button>
+                <button class="assets-button" type="button"
+                        id="assetSwapConfirm" disabled>
+                  Confirm Swap
+                </button>
+              </div>
+
+              <p class="asset-swap-note">
+                Quotes are valid for 30 seconds. Your balances change only
+                after the server confirms the swap successfully.
+              </p>
+            </div>
 
           </div>
 
@@ -1254,7 +1387,7 @@ header.site-header .header-actions [hidden] {
 
           <div class="assets-section-grid">
 
-            <div class="assets-card">
+<div class="assets-card">
               <div class="assets-label">Available Funding Balance</div>
               <div class="assets-total assets-gold" id="fundingTabBalance">0.00 USDT</div>
 
@@ -2217,8 +2350,329 @@ renderMining();
 renderHistory();
 renderRecentActivity();
 updateAvailableBalance();
+        updateSwapWalletDisplay();
       }
 
+      let activeSwapQuote = null;
+      let swapCountdownTimer = null;
+      let swapFromCurrency = "BTC";
+      let swapToCurrency = "USDT";
+
+      function invalidateSwapQuote(clearStatus = true) {
+        activeSwapQuote = null;
+
+        if (swapCountdownTimer) {
+          window.clearInterval(swapCountdownTimer);
+          swapCountdownTimer = null;
+        }
+
+        $("assetSwapConfirm").disabled = true;
+        $("assetSwapCountdown").hidden = true;
+        $("assetSwapRate").textContent = "\u2014";
+        $("assetSwapFee").textContent = "\u2014";
+        $("assetSwapReceive").textContent = "\u2014";
+
+        if (clearStatus) {
+          clearMessage($("assetSwapMessage"));
+        }
+      }
+
+      function updateSwapWalletDisplay() {
+        const walletType = $("assetSwapWallet").value;
+        const balance = walletBalance(walletType, swapFromCurrency);
+
+        $("assetSwapFromLabel").textContent = swapFromCurrency;
+        $("assetSwapToLabel").textContent = swapToCurrency;
+        $("assetSwapPairLabel").textContent =
+          swapFromCurrency + " \u2192 " + swapToCurrency;
+
+        $("assetSwapAvailable").textContent =
+          "Available: " + money(balance, 8) + " " + swapFromCurrency;
+      }
+
+      function startSwapCountdown(expiresAt) {
+        const countdown = $("assetSwapCountdown");
+        const confirmButton = $("assetSwapConfirm");
+        const expiry = new Date(expiresAt).getTime();
+
+        countdown.hidden = false;
+
+        const update = () => {
+          const remaining = Math.ceil((expiry - Date.now()) / 1000);
+
+          if (remaining <= 0) {
+            window.clearInterval(swapCountdownTimer);
+            swapCountdownTimer = null;
+            activeSwapQuote = null;
+            confirmButton.disabled = true;
+            countdown.textContent =
+              "Quote expired. Calculate a new quote to continue.";
+            countdown.classList.add("expired");
+            return;
+          }
+
+          countdown.classList.remove("expired");
+          countdown.textContent = "Quote expires in " + remaining + " seconds";
+          confirmButton.disabled = false;
+        };
+
+        update();
+        swapCountdownTimer = window.setInterval(update, 250);
+      }
+
+      $("assetSwapWallet").addEventListener("change", () => {
+        invalidateSwapQuote();
+        updateSwapWalletDisplay();
+      });
+
+      $("assetSwapReverse").addEventListener("click", () => {
+        const previousFrom = swapFromCurrency;
+        swapFromCurrency = swapToCurrency;
+        swapToCurrency = previousFrom;
+
+        $("assetSwapAmount").value = "";
+        invalidateSwapQuote();
+        updateSwapWalletDisplay();
+      });
+
+      $("assetSwapAmount").addEventListener("input", () => {
+        invalidateSwapQuote();
+      });
+
+      $("assetSwapGetQuote").addEventListener("click", async () => {
+        const button = $("assetSwapGetQuote");
+        const message = $("assetSwapMessage");
+        const amountText = $("assetSwapAmount").value.trim();
+        const amount = Number(amountText);
+        const walletType = $("assetSwapWallet").value;
+
+        invalidateSwapQuote();
+
+        if (!state.user || !state.client) {
+          showMessage(message, "Please log in before swapping assets.", "error");
+          return;
+        }
+
+        if (
+          !amountText ||
+          !Number.isFinite(amount) ||
+          amount <= 0 ||
+          !/^\d+(\.\d{1,8})?$/.test(amountText)
+        ) {
+          showMessage(
+            message,
+            "Enter a positive amount with no more than 8 decimal places.",
+            "error"
+          );
+          return;
+        }
+
+        const available = walletBalance(walletType, swapFromCurrency);
+
+        if (amount > available) {
+          showMessage(
+            message,
+            "Insufficient " + swapFromCurrency + " balance in this wallet.",
+            "error"
+          );
+          return;
+        }
+
+        const sourceWallet = state.wallets.find(
+          (wallet) =>
+            wallet.wallet_type === walletType &&
+            wallet.currency === swapFromCurrency
+        );
+
+        const destinationWallet = state.wallets.find(
+          (wallet) =>
+            wallet.wallet_type === walletType &&
+            wallet.currency === swapToCurrency
+        );
+
+        if (!sourceWallet || !destinationWallet) {
+          showMessage(
+            message,
+            "Both asset wallets must exist in the selected wallet type.",
+            "error"
+          );
+          return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Calculating...";
+
+        try {
+          const { data, error } = await state.client.functions.invoke(
+            "sde-asset-prices",
+            {
+              body: {
+                action: "quote",
+                wallet_type: walletType,
+                from_currency: swapFromCurrency,
+                to_currency: swapToCurrency,
+                from_amount: amountText
+              }
+            }
+          );
+
+          if (error) {
+            let errorMessage = error.message || "Unable to calculate swap quote.";
+
+            try {
+              const response = await error.context?.json();
+              if (response?.error) errorMessage = response.error;
+            } catch (_) {}
+
+            throw new Error(errorMessage);
+          }
+
+          if (!data?.success || !data?.quote_id || !data?.expires_at) {
+            throw new Error(data?.error || "The server returned an invalid quote.");
+          }
+
+          const expiry = new Date(data.expires_at).getTime();
+
+          if (!Number.isFinite(expiry) || expiry <= Date.now()) {
+            throw new Error("The quote has already expired. Please try again.");
+          }
+
+          activeSwapQuote = {
+            id: data.quote_id,
+            expiresAt: data.expires_at,
+            walletType,
+            fromCurrency: swapFromCurrency,
+            toCurrency: swapToCurrency,
+            amountText
+          };
+
+          $("assetSwapRate").textContent =
+            "1 " + swapFromCurrency + " = " +
+            money(data.exchange_rate, 8) + " " + swapToCurrency;
+
+          $("assetSwapFee").textContent =
+            money(data.fee_amount, 8) + " " + swapFromCurrency;
+
+          $("assetSwapReceive").textContent =
+            money(data.to_amount, 8) + " " + swapToCurrency;
+
+          startSwapCountdown(data.expires_at);
+
+          showMessage(
+            message,
+            "Live quote ready. Review the details and confirm your swap.",
+            "success"
+          );
+
+        } catch (error) {
+          console.error("Swap quote failed:", error);
+          showMessage(
+            message,
+            error.message || "Unable to calculate the swap.",
+            "error"
+          );
+
+        } finally {
+          button.disabled = false;
+          button.textContent = "Calculate Swap";
+        }
+      });
+
+      $("assetSwapConfirm").addEventListener("click", async () => {
+        const button = $("assetSwapConfirm");
+        const message = $("assetSwapMessage");
+        const quote = activeSwapQuote;
+
+        if (!quote || Date.now() >= new Date(quote.expiresAt).getTime()) {
+          invalidateSwapQuote(false);
+          showMessage(message, "Your quote has expired. Please calculate a new one.", "error");
+          return;
+        }
+
+        if (
+          quote.walletType !== $("assetSwapWallet").value ||
+          quote.fromCurrency !== swapFromCurrency ||
+          quote.toCurrency !== swapToCurrency ||
+          quote.amountText !== $("assetSwapAmount").value.trim()
+        ) {
+          invalidateSwapQuote();
+          showMessage(message, "Swap details changed. Please calculate a new quote.", "error");
+          return;
+        }
+
+        const confirmed = window.confirm(
+          "Confirm swapping " + quote.amountText + " " +
+          quote.fromCurrency + " for approximately " +
+          $("assetSwapReceive").textContent + "?"
+        );
+
+        if (!confirmed) return;
+
+        button.disabled = true;
+        button.textContent = "Processing...";
+
+        try {
+          const { data, error } = await state.client.functions.invoke(
+            "sde-asset-prices",
+            {
+              body: {
+                action: "confirm",
+                quote_id: quote.id
+              }
+            }
+          );
+
+          if (error) {
+            let errorMessage = error.message || "The swap could not be completed.";
+
+            try {
+              const response = await error.context?.json();
+              if (response?.error) errorMessage = response.error;
+            } catch (_) {}
+
+            throw new Error(errorMessage);
+          }
+
+          if (!data?.success) {
+            throw new Error(data?.error || "The server could not complete the swap.");
+          }
+
+          if (swapCountdownTimer) {
+            window.clearInterval(swapCountdownTimer);
+            swapCountdownTimer = null;
+          }
+
+          activeSwapQuote = null;
+          $("assetSwapAmount").value = "";
+          $("assetSwapCountdown").hidden = true;
+          $("assetSwapRate").textContent = "\u2014";
+          $("assetSwapFee").textContent = "\u2014";
+          $("assetSwapReceive").textContent = "\u2014";
+
+          await refreshData();
+
+          showMessage(
+            message,
+            "Swap completed successfully. Reference: " +
+            String(data.swap?.reference_id || "Confirmed"),
+            "success"
+          );
+
+        } catch (error) {
+          console.error("Asset swap failed:", error);
+          showMessage(
+            message,
+            error.message || "The swap could not be completed.",
+            "error"
+          );
+
+        } finally {
+          button.textContent = "Confirm Swap";
+          button.disabled = !activeSwapQuote;
+        }
+      });
+
+      updateSwapWalletDisplay();
       function updateAvailableBalance() {
         const from = $("transferFrom").value;
         const balance = walletBalance(from);

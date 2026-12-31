@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
       ? JSON.parse(publishableKeys).default
       : anonKey;
 
-    if (!apiKey || !supabaseUrl || !publishableKey) {
+    if (!supabaseUrl || !publishableKey) {
       return jsonResponse({
         error: "Server configuration is incomplete.",
       }, 500);
@@ -133,10 +133,75 @@ Deno.serve(async (req) => {
 
     const action = body.action ?? "prices";
 
-    if (action !== "prices" && action !== "quote") {
+    if (
+      action !== "prices" &&
+      action !== "quote" &&
+      action !== "confirm"
+    ) {
       return jsonResponse({
         error: "Unsupported action.",
       }, 400);
+    }
+
+    // ACTION 3: Confirm and execute the stored quote.
+    // This branch uses the saved quote without fetching new prices.
+    if (action === "confirm") {
+      const quoteId = body.quote_id;
+
+      if (
+        typeof quoteId !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(quoteId)
+      ) {
+        return jsonResponse({
+          error: "Invalid swap quote ID.",
+        }, 400);
+      }
+
+      const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+      if (!serviceRoleKey) {
+        console.error("SUPABASE_SERVICE_ROLE_KEY is missing.");
+
+        return jsonResponse({
+          error: "Swap confirmation service is not configured.",
+        }, 500);
+      }
+
+      const adminClient = createClient(
+        supabaseUrl,
+        serviceRoleKey,
+        {
+          auth: {
+            persistSession: false,
+            autoRefreshToken: false,
+          },
+        },
+      );
+
+      const { data: swapResult, error: swapError } =
+        await adminClient.rpc("sde_execute_asset_swap", {
+          p_quote_id: quoteId,
+          p_user_id: userId,
+        });
+
+      if (swapError || !swapResult?.success) {
+        console.error("Swap execution failed:", swapError);
+
+        return jsonResponse({
+          error: "Swap could not be completed. The quote may have expired or your balance may be insufficient.",
+        }, 400);
+      }
+
+      return jsonResponse({
+        success: true,
+        action: "confirm",
+        swap: swapResult,
+      });
+    }
+    if (!apiKey) {
+      return jsonResponse({
+        error: "Market pricing service is not configured.",
+      }, 500);
     }
 
     // Fetch current market prices.
@@ -189,10 +254,10 @@ Deno.serve(async (req) => {
     const amountText = String(rawAmount ?? "");
 
     if (
-      !/^\d+(\.\d{1,12})?$/.test(amountText)
+      !/^\d+(\.\d{1,8})?$/.test(amountText)
     ) {
       return jsonResponse({
-        error: "Enter a valid amount with up to 12 decimal places.",
+        error: "Enter a valid amount with up to 8 decimal places.",
       }, 400);
     }
 
@@ -224,7 +289,7 @@ Deno.serve(async (req) => {
 
     // Convert the amount remaining after the fee.
     const exchangeRate = fromPrice / toPrice;
-    const toAmount = netAmount * exchangeRate;
+    const toAmount = Number((netAmount * exchangeRate).toFixed(8));
 
     if (
       !Number.isFinite(toAmount) ||
